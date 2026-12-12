@@ -1,0 +1,1233 @@
+/* =====================================================================
+   通用组件 —— 全部类名保持向后兼容（13 个视图文件直接引用）
+   尺寸随字号阶梯整体放大一档：控件 42px、表格 15px、按钮 15px
+   ===================================================================== */
+
+/* ---------------- 卡片 ---------------- */
+.card {
+  background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--radius-l);
+  box-shadow: var(--shadow-s); margin-bottom: var(--sp-6);
+  transition: box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.card:hover { box-shadow: var(--shadow); }
+.card-hd {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #fdfeff, #fafcfe);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+/* 标题是不许断行的短标签：原先只给 min-width:0 让它跟着缩，结果「评分汇总」里
+   标题行右侧挂了口径说明 + 徽标 + 组筛选 + 两个按钮，说明文字把四字标题挤成
+   "实时评 / 分"两行（专家端「我的评审任务」在 1024px 以下断成两三行，同一病灶）。
+   这里让标题不参与收缩，装不下时由整行换行去消化（flex-wrap），
+   宁可动作区掉到第二行，也不许把标题拆断。
+   注意别给 `.card-hd .sub` 加 min-width:0：「我的评审任务」把搜索框与
+   「改用汇总表连续打分」大按钮放在 sub 位，按钮文字是 nowrap 的，压到内容宽以下
+   就会顶出边框（历史坑见需求 §九）；实测加这条规则对两处标题毫无帮助，故不设。 */
+.card-hd h3 { font-size: var(--fs-l); display: flex; align-items: center; gap: 9px; min-width: 0; flex: 0 0 auto; white-space: nowrap; }
+.card-hd h3::before {          /* 标题前的渐变短标尺 */
+  content: ''; flex: 0 0 3px; width: 3px; height: 17px; border-radius: 2px;
+  background: var(--grad-accent-v);
+}
+.card-hd .spacer { flex: 1; min-width: var(--sp-2); }
+/* 待评列表标题行：待办提示与"改用汇总表连续打分"入口同排，按钮取大号主色样式 */
+.card-hd .task-hd { gap: 14px; font-size: var(--fs-m); color: var(--ink-700); }
+.card-hd .task-hd .btn { font-size: var(--fs-l); letter-spacing: .3px; }
+.task-search { width: 320px; max-width: 100%; min-width: 220px; }
+@media (max-width: 760px) {
+  .task-search { width: 100%; min-width: 0; flex: 1 1 100%; }
+  .card-hd .task-hd { width: 100%; }
+  .card-hd .task-hd .btn { width: 100%; }
+}
+.card-bd { padding: var(--sp-5); }
+.card-bd.tight { padding: 0; }
+
+/* ---------------- 栅格 / 排布 ---------------- */
+.grid { display: grid; gap: var(--sp-5); }
+/* 网格已经用 gap 控制模块间距，卡片不再重复叠加下外边距。 */
+.grid > .card, .grid > .stat { margin-bottom: 0; }
+/* 页面级内容块之间的竖向节奏：卡片自带 margin-bottom，而 KPI 那一排是 .grid——
+   网格只在内部有 gap、对外没有外边距，紧跟其后的卡片就会"黏"在它下沿（2026-10-20 反馈）。
+   选择器瞄的是"视图根的直接子级网格"（#view > 视图根 > .grid），卡片内部与弹层里的网格不受影响；
+   只写 `.content > .grid` 是不生效的——视图外面还套着一层根节点。 */
+#view > div > .grid { margin-bottom: var(--sp-6); }
+.grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.grid.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.grid.c6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1439px) { .grid.c4, .grid.c6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .grid.c3, .grid.c5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid.c6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px)  { .grid.c2, .grid.c3, .grid.c4, .grid.c5, .grid.c6 { grid-template-columns: 1fr; } }
+
+.row { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.row.between { justify-content: space-between; }
+.row .spacer { flex: 1; min-width: var(--sp-2); }
+/* 工具条里的输入/下拉允许收缩，但不会被压到无法辨认；内联 width 仍是各页的首选宽度。
+   以前固定 230~260px 的筛选项只能按整颗换行，右侧操作区又另起一行，页面显得零散。 */
+.list-toolbar > .row > input:not([type=checkbox]):not([type=radio]),
+.list-toolbar > .row > select,
+.card-hd > .row > input:not([type=checkbox]):not([type=radio]),
+.card-hd > .row > select,
+.filter-grid > * { min-width: 132px; max-width: 100%; }
+/* 两组操作分列两端时，让两组都能整体伸缩；空间不足由各组内部换行，而不是只把一颗按钮挤走。 */
+.row.between > .row { min-width: 0; }
+.row.between > .sub { flex: 1 1 320px; min-width: 240px; }
+.row.between > .row:last-child { justify-content: flex-end; }
+/* 标题栏：说明文字占据剩余空间，操作区作为一个整体右对齐；
+   窄到放不下时整组落到下一行，不再出现单个按钮悬在标题下方。 */
+.card-hd > .sub { flex: 1 1 260px; min-width: 180px; line-height: 1.55; }
+/* card() 在 sub 后总会插一枚 spacer；说明本身已参与 flex 伸缩，再保留 spacer 会平白占掉
+   一百多像素，把右侧按钮提前挤到下一行。无 sub 的卡片仍由 spacer 把操作区推到右边。 */
+.card-hd > .sub + .spacer { display: none; }
+.card-hd > .row { flex: 0 1 auto; justify-content: flex-end; row-gap: 8px; }
+.card-hd > .spacer + * { margin-left: auto; }
+.card-hd .row .btn { margin-left: 0; }
+/* 筛选网格：日志等字段多的页面按可用宽度自动排列，日期范围永不拆散。 */
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; align-items: center; }
+.filter-grid > input, .filter-grid > select { width: 100%; min-width: 0; }
+.filter-grid .filter-dates { grid-column: span 2; min-width: 0; }
+.filter-dates { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.filter-dates input { flex: 1 1 142px; min-width: 132px; width: auto; }
+.filter-dates > span { flex: 0 0 auto; color: var(--ink-500); font-size: var(--fs-s); }
+/* 成组按钮的统一间距。.btn.ghost 是透明底、透明边，间距一旦低于 8px 就会连成一片文字；
+   凡是一排按钮（快捷时间档、动作筛选、弹层操作区）一律用 .btn-cluster，不再各写 3~6px 的内联 gap。 */
+.btn-cluster { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.btn-cluster > .btn { margin-left: 0; }
+.quick-range { gap: 8px; row-gap: 6px; }
+.quick-range .btn.ghost { padding-inline: 10px; }
+/* 组内序号：输入框 + 上/下移两个图标按钮，单独给组内间距，不改动整列宽度策略。 */
+.seq-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+/* 列表页：筛选网格与操作区分成清晰的两行，操作区整体靠右；
+   不再让五六个固定宽度筛选框和四五个按钮在同一行里互相挤压。 */
+.list-toolbar { display: grid; gap: 12px; }
+.list-toolbar > .row:last-child { justify-content: flex-end; }
+.project-filters { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+/* 快照选择与跳转按钮同属一个操作组：下拉占据弹性宽度，按钮不再掉到字段下方独占一行。 */
+.export-snapshot-field { margin-bottom: 0; }
+.export-snapshot-field > .row { flex-wrap: nowrap; }
+.export-snapshot-field select { flex: 0 1 360px; min-width: 220px; width: auto; }
+.plan-brief { flex: 1 1 360px; min-width: 240px; }
+@media (max-width: 760px) {
+  .filter-grid { grid-template-columns: 1fr; }
+  .filter-grid .filter-dates { grid-column: 1 / -1; }
+  .filter-dates { width: 100%; }
+  .row.between > .row:last-child { justify-content: flex-start; }
+  .export-snapshot-field > .row { flex-wrap: wrap; }
+  .export-snapshot-field select { flex-basis: 100%; width: 100%; }
+}
+@media (max-width: 560px) {
+  .filter-dates { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .filter-dates input { min-width: 0; width: 100%; }
+}
+.mt0 { margin-top: 0; } .mb0 { margin-bottom: 0; } .mt4 { margin-top: var(--sp-4); }
+/* big-import.js 等用 mt2/mb2 排进度条与提示的间距；没有这两条时"间距"全靠运气。 */
+.mt2 { margin-top: var(--sp-2); } .mb2 { margin-bottom: var(--sp-2); }
+/* 纵向成组：多个视图（audit/dashboard/export/console/projects/review-types/batches）
+   统一用 class="col" + 内联 gap 排竖列。块级容器上的 gap 是无效的，
+   没有这条规则时"间距"全靠子元素自带 margin，各页疏密不一致。 */
+.col { display: flex; flex-direction: column; }
+
+/* ---------------- 统计卡：顶部渐变强调线 + 大号数字 ---------------- */
+.stat {
+  position: relative; overflow: hidden;
+  background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--radius-l);
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  box-shadow: var(--shadow-s);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.stat::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--grad-accent); }
+.stat::after  {                     /* 右下角极淡品牌光晕 */
+  content: ''; position: absolute; right: -34px; bottom: -46px; width: 140px; height: 140px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 65, 130, .075), transparent 70%); pointer-events: none;
+}
+.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-m); }
+.stat .k { font-size: var(--fs-m); color: var(--ink-500); font-weight: 600; letter-spacing: .3px; }
+.stat .v {
+  font-size: var(--fs-3xl); font-weight: 800; color: var(--brand-700);
+  line-height: 1.2; letter-spacing: -.4px; font-variant-numeric: tabular-nums; margin: 4px 0 2px;
+}
+.stat .d { font-size: var(--fs-s); color: var(--ink-400); line-height: 1.6; }
+.stat.ok     .v { color: var(--ok); }
+.stat.warn   .v { color: var(--warn); }
+.stat.danger .v { color: var(--danger); }
+.stat.warn   { --grad-accent: linear-gradient(90deg, #9a5c00, #d3940f 60%, #eaad3a); }
+.stat.danger { --grad-accent: linear-gradient(90deg, #a01e24, #d9484f 60%, #ee7a80); }
+.stat.ok     { --grad-accent: linear-gradient(90deg, #0b6549, #1a9a72 60%, #37b58d); }
+
+/* ---------------- 按钮 ---------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 0 18px;
+  border: 1px solid var(--line-strong); background: #fff; color: var(--ink-700);
+  border-radius: var(--radius-s); font-size: var(--fs-base); font-weight: 600; font-family: inherit;
+  line-height: 1.4; cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
+              color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn:hover { border-color: var(--brand-300); color: var(--brand-700); background: var(--brand-50); box-shadow: var(--shadow-s); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+
+.btn.primary {                              /* 同色系微渐变 + hover 提亮 */
+  background: var(--grad-primary); border-color: var(--brand-700); color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 65, 130, .22), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+.btn.primary:hover {
+  background: var(--grad-primary-h); border-color: var(--brand-500); color: #fff;
+  box-shadow: var(--shadow-brand), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.btn.primary:active { background: var(--brand-700); }
+
+.btn.danger { background: #fff; border-color: var(--danger-line); color: var(--danger); }
+.btn.danger:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); box-shadow: 0 2px 6px rgba(191,43,50,.16); }
+
+.btn.ghost { border-color: transparent; background: transparent; color: var(--brand-600); padding-inline: 11px; }
+.btn.ghost:hover { background: var(--brand-50); color: var(--brand-700); border-color: transparent; box-shadow: none; }
+
+.btn.sm { min-height: var(--ctl-h-sm); padding: 0 12px; font-size: var(--fs-m); gap: 5px; border-radius: var(--radius-s); }
+.btn.lg { min-height: var(--ctl-h-lg); padding: 0 28px; font-size: var(--fs-l); border-radius: var(--radius); }
+.btn.block { width: 100%; justify-content: center; }
+.btn:disabled, .btn[aria-disabled=true] {
+  opacity: .5; cursor: not-allowed; box-shadow: none; transform: none; filter: saturate(.55);
+}
+.btn:disabled:hover, .btn[aria-disabled=true]:hover { background: #fff; border-color: var(--line-strong); color: var(--ink-700); }
+.btn.primary:disabled:hover, .btn.primary[aria-disabled=true]:hover { background: var(--grad-primary); border-color: var(--brand-700); color: #fff; }
+
+.btn-group { display: inline-flex; }
+.btn-group .btn { border-radius: 0; margin-left: -1px; min-height: var(--ctl-h-sm); padding: 0 13px; font-size: var(--fs-m); }
+.btn-group .btn:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); margin-left: 0; }
+.btn-group .btn:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+.btn-group .btn.on {
+  background: var(--brand-100); border-color: var(--brand-300); color: var(--brand-700);
+  font-weight: 700; box-shadow: inset 0 2px 0 var(--brand-600); z-index: 1;
+}
+
+/* ---------------- 表单 ---------------- */
+.field { margin-bottom: var(--sp-4); }
+.field > label {
+  display: block; font-size: var(--fs-m); color: var(--ink-700);
+  margin-bottom: 7px; font-weight: 600; letter-spacing: .2px;
+}
+.field > label .req { color: var(--danger); margin-left: 3px; font-weight: 700; }
+.field .sub, .field > .sub { display: block; margin-top: 5px; line-height: 1.6; }
+
+input[type=text], input[type=password], input[type=number], input[type=datetime-local],
+input[type=date], input[type=search], select, textarea {
+  width: 100%; min-height: var(--ctl-h); padding: 9px 12px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-s);
+  font-family: inherit; font-size: 15px; color: var(--ink-900); background: #fff;
+  line-height: 1.6; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+select { padding-right: 10px; cursor: pointer; }
+textarea { min-height: 100px; resize: vertical; line-height: var(--lh); padding: 10px 12px; }
+/* 占位符也是需要被阅读的提示文字：--ink-300 在白底仅约 2.2:1，看不清；
+   --ink-400 实测约 4.1:1，仍未达 WCAG AA 4.5:1；--ink-500 约 5.25:1，
+   同时仍浅于输入值，保持"未填写"的视觉区分。 */
+input::placeholder, textarea::placeholder { color: var(--ink-500); opacity: 1; }
+input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color: var(--brand-300); }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--brand-600); box-shadow: var(--ring); background: #fff;
+}
+input:disabled, select:disabled, textarea:disabled {
+  background: var(--muted-bg); color: var(--ink-400); cursor: not-allowed; border-color: var(--line);
+}
+input[aria-invalid=true], input.invalid { border-color: var(--danger); }
+input[aria-invalid=true]:focus { box-shadow: var(--ring-danger); }
+
+.check { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-m); color: var(--ink-700); cursor: pointer; min-height: 32px; }
+.check input { width: 18px; height: 18px; flex: 0 0 18px; accent-color: var(--brand-600); cursor: pointer; }
+.check:hover { color: var(--brand-700); }
+@media (pointer: coarse) { .check { min-height: 44px; } }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--sp-3) var(--sp-5); }
+@media (max-width: 900px) { .form-grid { grid-template-columns: 1fr; gap: var(--sp-2) 0; } }
+
+.err-text { color: var(--danger); font-size: var(--fs-m); margin-top: 5px; font-weight: 600; line-height: 1.6; }
+.counter { font-size: var(--fs-s); color: var(--ink-400); text-align: right; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.counter.over { color: var(--danger); font-weight: 700; }
+
+/* ---------------- 表格 ---------------- */
+.table-wrap { overflow-x: auto; border-radius: 0 0 var(--radius-l) var(--radius-l); -webkit-overflow-scrolling: touch; }
+table.tbl.dashboard-snapshots { min-width: 680px; }
+.compare-tag { max-width: 100%; white-space: normal; text-align: left; line-height: 1.4; }
+.export-item > div:first-child { min-width: 0; }
+@media (max-width: 760px) {
+  .export-item { align-items: stretch; }
+  .export-item > div:first-child { flex-basis: 100%; }
+  .export-item > div:last-child { justify-content: flex-end; }
+}
+table.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15px; }
+table.tbl th, table.tbl td {
+  padding: var(--row-pad); border-bottom: 1px solid var(--line);
+  text-align: left; vertical-align: middle; line-height: 1.6;
+}
+table.tbl th {
+  background: var(--grad-th); color: var(--ink-700); font-weight: 700; font-size: var(--fs-m);
+  white-space: nowrap; position: sticky; top: 0; z-index: 1;
+  letter-spacing: .3px; border-bottom: 1px solid var(--line-brand);
+}
+table.tbl thead th:first-child { border-top-left-radius: 0; }
+table.tbl tbody tr { transition: background var(--dur) var(--ease); }
+table.tbl tbody tr:nth-child(even) { background: #fbfcfe; }
+table.tbl tbody tr:hover { background: var(--brand-50); }
+table.tbl tbody tr.sel { background: var(--brand-100); box-shadow: inset 3px 0 0 var(--brand-600); }
+table.tbl td.mono, table.tbl td.num { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+table.tbl td.right, table.tbl th.right { text-align: right; }
+table.tbl td.center, table.tbl th.center { text-align: center; }
+table.tbl td.nowrap { white-space: nowrap; }
+table.tbl.compact { font-size: var(--fs-m); }
+table.tbl.compact th, table.tbl.compact td { padding: 8px 10px; }
+/* 可排序表头：三态循环（默认序 → 升序 → 降序），当前列高亮 */
+table.tbl th.srt { cursor: pointer; user-select: none; white-space: nowrap; }
+table.tbl th.srt:hover { color: var(--brand-700); background: var(--brand-50); }
+table.tbl th.srt .srt-i { margin-left: 5px; font-size: 11px; opacity: .45; }
+table.tbl th.srt.on { color: var(--brand-700); background: var(--brand-50); }
+table.tbl th.srt.on .srt-i { opacity: 1; color: var(--brand-600); }
+/* 窄屏卡片态没有表头，排序改由表前的小下拉完成；宽屏隐藏，不占位 */
+.tbl-sort-mobile { display: none; }
+/* 通用操作组：不依赖表格也要有间距。分组卡片上的「编辑 / 校验 / 删除」原先只命中
+   `table.tbl .ops`，离开表格后完全贴在一起（实测量得 0px）。
+   用 div/span 限定，避免把 <td class="ops"> 变成 inline-flex 破坏表格布局。 */
+div.ops, span.ops { display: inline-flex; align-items: center; gap: 8px; }
+div.ops > .btn, span.ops > .btn { margin-left: 0; }
+table.tbl .ops { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+table.tbl .ops .btn + .btn { margin-left: 0; }
+/* 显式带 .ops-wrap 的表允许在窄屏/卡片态折行；普通表格不再让最后一颗按钮单独掉到第二行。 */
+table.tbl.ops-wrap td .ops { display: flex; flex-wrap: wrap; gap: 8px; white-space: normal; }
+table.tbl.ops-wrap td .ops .btn + .btn { margin-left: 0; }
+/* 列多且每列都装汉字的表（专家名单 13 列）：给定列宽之和装不下时，让 .table-wrap 出横向滚动，
+   也绝不允许自动布局把汉字列压成一字一行——实测容器窄到 1077px 时「单位」会被压回 51px、
+   一个七字单位竖着排成七行，整行高度从 41px 涨到 185px，比横向滚动难读得多。
+   1434 = 专家名单 13 列显式列宽之和（改列宽时同步改这里，check-admin-ux 会核对）。 */
+table.tbl.tbl-fit { min-width: 1434px; }
+/* 专家名单固定布局：显式列宽说了算，列宽不再被某一段长文字抢走（原先「职称」里的长职务文本
+   以 nowrap 撑到 570px，「单位 / 学科方向」被压到 60~90px，同一行里又挤又空）。
+   自由文本列统一两行截断（.clamp-2），完整内容在 title 与「编辑资料」里。 */
+table.tbl.expert-tbl { table-layout: fixed; }
+table.tbl.expert-tbl td.nowrap { overflow: hidden; text-overflow: ellipsis; }
+table.tbl .clamp-2 {
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+}
+/* 姓名 + 口令状态：上下两行、间距固定，不再让标签因列宽不足折到第三行 */
+table.tbl.expert-tbl .name-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+table.tbl.expert-tbl .name-cell .tag { padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 所属评审组：组名标签按列宽折行，单个长组名截断并保留 title */
+table.tbl.expert-tbl .group-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+table.tbl.expert-tbl .group-tags .tag { padding: 2px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* 固定列宽下状态胶囊收一点内边距，避免 78px 的列被 24px 的左右留白吃掉 */
+table.tbl.expert-tbl .pill { padding: 3px 9px; }
+/* 实时评分：评委列数随专家数增长，评审对象名称列必须给一个下限。
+   不给下限时自动布局会把中文标题压成一字一行（实测 900px 容器 + 11 位评委时名称列被挤到 0 宽，
+   行高从 40px 涨到 200px 以上）；给了下限整表会超宽，交由 .table-wrap 横向滚动，
+   名称按 2 行内的正常字号呈现，行高整齐可读。 */
+table.tbl.live-tbl th:nth-child(2), table.tbl.live-tbl td:nth-child(2) { min-width: 360px; max-width: 460px; }
+table.tbl.live-tbl td:nth-child(2) { font-size: 15px; line-height: 1.55; }
+table.tbl.live-tbl td:nth-child(2) b { font-weight: 600; }
+table.tbl.live-tbl td:nth-child(2) .sub { font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 专家名单操作列：四颗常用动作 + 一颗删除，一行放下（完整说法在 title / aria-label）。
+   2×2 网格虽然不掉字，但两行按钮把每一行都顶到 91px，而正文通常只有 1~2 行（24~48px），
+   整页就是"每行都很高、每格都很空"；一行五列后行高回到内容高度，动作一个不少。
+   删除列固定 22px（单字"删"），未产生评审数据的账号才可点，其余禁用并写明原因。 */
+table.tbl.expert-tbl td .ops {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 22px; gap: 8px; justify-items: stretch;
+}
+table.tbl.expert-tbl td .ops .btn { width: 100%; padding-left: 2px; padding-right: 2px; }
+/* 13 列在 1077px 的内容区里必然横向滚动：把操作列固定在右侧，
+   滚到哪一段都能直接点「编辑 / 密码 / 停用 / 重置」，不必先滚到最右再滚回来。 */
+table.tbl.expert-tbl th:last-child, table.tbl.expert-tbl td:last-child {
+  position: sticky; right: 0; z-index: 2; box-shadow: -1px 0 0 var(--line);
+}
+table.tbl.expert-tbl thead th:last-child { z-index: 3; }
+table.tbl.expert-tbl td:last-child { background: var(--bg-surface); }
+table.tbl.expert-tbl tbody tr:nth-child(even) td:last-child { background: #fbfcfe; }
+table.tbl.expert-tbl tbody tr:hover td:last-child { background: var(--brand-50); }
+/* 分组与评委 · 固定评委名单（6 列）：显式列宽 + 固定布局——
+   原先「单位」没有列宽，自动布局把它撑到 300px 只放三个字，而「学科方向」被挤在 180px 里
+   折成 4~5 行；现在单位/账号按内容定宽，学科方向最多两行（全文进 title）。
+   660 = 六列列宽之和，容器更窄时整表横向滚动，不把汉字压成一字一行。 */
+table.tbl.judge-tbl { table-layout: fixed; min-width: 660px; }
+table.tbl.judge-tbl td.nowrap { overflow: hidden; text-overflow: ellipsis; }
+table.tbl.judge-tbl .pill { padding: 3px 9px; }
+table.tbl tbody tr:last-child td:first-child { border-bottom-left-radius: var(--radius-l); }
+table.tbl tbody tr:last-child td:last-child { border-bottom-right-radius: var(--radius-l); }
+@media (max-width: 900px) {
+  table.tbl { font-size: var(--fs-m); }
+  table.tbl th, table.tbl td { padding: 9px 10px; }
+}
+
+/* 届次列表：固定列宽，长名称不再把行撑成四行；窄屏整体横向滚动。 */
+/* 1533 = 11 列显式列宽之和（改列宽时同步改这里）：小于合计时固定布局会把每列按比例压回去，
+   操作列的按钮就会被挤到换行。 */
+table.tbl.batch-tbl { min-width: 1533px; table-layout: fixed; }
+/* 操作列宽度由表头的 width 决定（固定布局下 td 的 min-width 不参与列宽计算）；
+   不给 td 留桌面下限，卡片模式里每格才不会被它撑宽。 */
+table.tbl.batch-tbl th:last-child { min-width: 404px; }
+table.tbl.batch-tbl td .ops { flex-wrap: nowrap; }
+table.tbl.batch-tbl th:nth-child(1) { width: 64px; }
+table.tbl.batch-tbl th:nth-child(2) { width: 190px; }
+table.tbl.batch-tbl th:nth-child(3) { width: 250px; }
+table.tbl.batch-tbl th:nth-child(4) { width: 70px; }
+table.tbl.batch-tbl th:nth-child(5) { width: 92px; }
+table.tbl.batch-tbl th:nth-child(6) { width: 215px; }
+table.tbl.batch-tbl th:nth-child(7), table.tbl.batch-tbl th:nth-child(8),
+table.tbl.batch-tbl th:nth-child(9), table.tbl.batch-tbl th:nth-child(10) { width: 62px; }
+table.tbl.batch-tbl th:nth-child(11) { width: 404px; }
+table.tbl.batch-tbl td:nth-child(3) b { display: block; overflow-wrap: anywhere; }
+/* 权限页：受限深链就地说明原因，不伪装成空数据或加载失败。 */
+.permission-page { max-width: 760px; margin: 32px auto; }
+.permission-page .card-bd { padding: 28px; }
+.permission-page h3 { margin: 0 0 10px; }
+.permission-page p { line-height: 1.8; }
+/* 管理员与权限：账号、部门与状态列保持可读，操作列在横向滚动时始终可用。
+   1226 = 8 列显式列宽之和，小于合计会按比例压列。 */
+table.tbl.admin-tbl { min-width: 1226px; table-layout: fixed; }
+table.tbl.admin-tbl th:last-child { min-width: 336px; }
+table.tbl.admin-tbl td .ops { flex-wrap: nowrap; }
+table.tbl.admin-tbl td.nowrap { overflow: hidden; text-overflow: ellipsis; }
+table.tbl.admin-tbl th:last-child, table.tbl.admin-tbl td:last-child {
+  position: sticky; right: 0; z-index: 2; background: var(--bg-surface); box-shadow: -1px 0 0 var(--line);
+}
+table.tbl.admin-tbl thead th:last-child { z-index: 3; }
+table.tbl.admin-tbl tbody tr:nth-child(even) td:last-child { background: #fbfcfe; }
+table.tbl.admin-tbl tbody tr:hover td:last-child { background: var(--brand-50); }
+/* 届次管辖管理员：多选清单；创建人和停用账号只读，不能误授权。 */
+.manager-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.manager-option {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface); cursor: pointer;
+}
+.manager-option:hover { border-color: var(--brand-300); background: var(--brand-50); }
+.manager-option.is-creator { cursor: default; background: var(--muted-bg); }
+.manager-option > input { flex: 0 0 auto; width: auto; margin-top: 4px; }
+.manager-option > span:not(.tag) { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.manager-option .tag { flex: 0 0 auto; margin-left: auto; }
+@media (max-width: 760px) {
+  .permission-page { margin: 16px auto; }
+  .permission-page .card-bd { padding: 20px; }
+  .manager-picker { grid-template-columns: 1fr; }
+}
+/* 评审对象：信息多，优先保证名称与操作列可读，必要时横向滚动。 */
+/* 1586 = 13 列显式列宽之和（名称列 300 由选择器给出）：小于合计时固定布局会按比例压列，
+   「操作」列被压到 174px 后三颗按钮会横向溢出格子。 */
+table.tbl.projects-tbl { min-width: 1586px; table-layout: fixed; }
+table.tbl.projects-tbl th:nth-child(1), table.tbl.projects-tbl th:nth-child(2) { width: 76px; }
+table.tbl.projects-tbl th:nth-child(3) { width: 300px; }
+table.tbl.projects-tbl th:nth-child(4) { width: 170px; }
+table.tbl.projects-tbl th:nth-child(5), table.tbl.projects-tbl th:nth-child(6) { width: 76px; }
+table.tbl.projects-tbl th:nth-child(7) { width: 180px; }
+table.tbl.projects-tbl th:nth-child(8) { width: 100px; }
+table.tbl.projects-tbl th:nth-child(9) { width: 100px; }
+table.tbl.projects-tbl th:nth-child(10), table.tbl.projects-tbl th:nth-child(11) { width: 82px; }
+table.tbl.projects-tbl th:nth-child(12) { width: 92px; }
+table.tbl.projects-tbl th:nth-child(13) { width: 130px; }
+table.tbl.projects-tbl td:nth-child(3) b { display: block; overflow-wrap: anywhere; }
+/* 汇总页签：把长页拆成明确任务阶段，降低纵向信息密度。 */
+.view-tabs { display: flex; align-items: center; gap: 4px; padding: 5px; margin-bottom: var(--sp-6); background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-s); overflow-x: auto; }
+.view-tabs .view-tab { flex: 0 0 auto; min-height: 38px; padding: 0 18px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-600); font: 600 var(--fs-m)/1 var(--font); cursor: pointer; transition: .16s var(--ease); }
+.view-tabs .view-tab:hover { background: var(--brand-50); color: var(--brand-700); }
+.view-tabs .view-tab.active { background: var(--brand-600); color: #fff; box-shadow: 0 3px 8px rgba(0,65,130,.22); }
+
+/* ---------------- 徽标 / 标签 ---------------- */
+.tag {
+  display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill);
+  font-size: var(--fs-s); font-weight: 600; line-height: 1.5;
+  background: var(--muted-bg); color: var(--ink-500); white-space: nowrap; border: 1px solid transparent;
+}
+.tag.blue   { background: var(--brand-100); color: var(--brand-700); }
+.tag.info   { background: var(--info-bg);   color: var(--info); }
+.tag.ok     { background: var(--ok-bg);     color: var(--ok); }
+.tag.warn   { background: var(--warn-bg);   color: var(--warn); }
+.tag.danger { background: var(--danger-bg); color: var(--danger); }
+.tag.grey   { background: var(--muted-bg);  color: var(--ink-500); }
+.tag.plain  { background: #fff; border-color: var(--line-strong); color: var(--ink-600); }
+
+/* 汇总表打分：卡片标题行右侧的三枚计数（共 N 项 / 可编辑 / 已提交），与正文那行档位统计分工明确 */
+.card-hd .card-counts { justify-content: flex-end; }
+.card-hd .card-counts .tag { flex: 0 0 auto; }
+
+/* 汇总表打分：档位统计（每档现有几份评分 / 其中几份草稿未提交）。
+   与 .tag 同一套圆角与字号，但内部分三段（档名 / 区间 / 份数），份数用虚线分隔，
+   读起来是"优秀 90~100 | 2 份"，而不是一串连在一起的标签。 */
+.band-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.band-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill);
+  background: #fff; font-size: var(--fs-s); line-height: 1.5; white-space: nowrap; color: var(--ink-600);
+}
+.band-chip .band-name { font-weight: 600; color: var(--ink-700); }
+.band-chip .band-range { color: var(--ink-500); font-variant-numeric: tabular-nums; }
+.band-chip .band-n {
+  padding-left: 6px; border-left: 1px dashed var(--line-strong);
+  font-weight: 700; color: var(--ink-700); font-variant-numeric: tabular-nums;
+}
+.band-chip.is-empty .band-n { font-weight: 500; color: var(--ink-400); }
+.band-chip .band-draft { color: var(--warn); font-weight: 600; }
+.band-chip.has-draft { border-color: var(--warn-line); background: var(--warn-bg); }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+  border-radius: var(--radius-pill); font-size: var(--fs-s); font-weight: 700; line-height: 1.6; white-space: nowrap;
+}
+.pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; flex: 0 0 6px; }
+.pill.ok     { background: var(--ok-bg);     color: var(--ok); }
+.pill.warn   { background: var(--warn-bg);   color: var(--warn); }
+.pill.danger { background: var(--danger-bg); color: var(--danger); }
+.pill.blue   { background: var(--brand-100); color: var(--brand-700); }
+.pill.grey   { background: var(--muted-bg);  color: var(--ink-500); }
+.pill.no-dot::before { display: none; }
+
+/* ---------------- 提示条 ---------------- */
+.note {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--info-line); background: linear-gradient(180deg, #f4f9fe, var(--brand-50));
+  border-left: 4px solid var(--brand-600); border-radius: var(--radius);
+  padding: var(--sp-4) var(--sp-5); font-size: var(--fs-base); color: var(--ink-700);
+  margin-bottom: var(--sp-4); line-height: var(--lh);
+}
+.note.warn   { background: linear-gradient(180deg, #fdf8ec, var(--warn-bg));  border-left-color: var(--warn);   border-color: var(--warn-line); }
+.note.danger { background: linear-gradient(180deg, #fdf2f3, var(--danger-bg)); border-left-color: var(--danger); border-color: var(--danger-line); }
+.note.ok     { background: linear-gradient(180deg, #eff8f4, var(--ok-bg));    border-left-color: var(--ok);     border-color: var(--ok-line); }
+.note ul { margin: 8px 0 0; padding-left: 22px; }
+.note li { margin-bottom: 4px; }
+.note strong { color: var(--ink-900); }
+
+/* ---------------- 分页 / 空态 ---------------- */
+.pager {
+  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5); font-size: var(--fs-m); color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
+}
+.pager .spacer { flex: 1; min-width: var(--sp-2); }
+
+.empty { padding: 56px 24px; text-align: center; color: var(--ink-400); font-size: var(--fs-m); }
+.empty .big {
+  font-size: 42px; margin-bottom: var(--sp-3); line-height: 1;
+  background: var(--grad-accent); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: var(--brand-300); opacity: .5; font-weight: 700;
+}
+
+/* ---------------- 弹层 ---------------- */
+.mask {
+  position: fixed; inset: 0; background: rgba(4, 22, 40, .52);
+  backdrop-filter: blur(2px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 7vh 20px 5vh; z-index: 200; overflow-y: auto;
+}
+.modal {
+  background: #fff; border-radius: var(--radius-xl); box-shadow: var(--shadow-l);
+  width: 680px; max-width: 100%; animation: pop .18s var(--ease); position: relative; overflow: hidden;
+}
+.modal::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--grad-accent); z-index: 2; }
+.modal.wide  { width: 1080px; }
+.modal.xwide { width: 1400px; }
+@keyframes pop { from { transform: translateY(-14px) scale(.99); opacity: .5; } to { transform: none; opacity: 1; } }
+.modal-hd {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6) var(--sp-4);
+  border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #fdfeff, #f9fbfd);
+}
+.modal-hd h3 { flex: 1; font-size: var(--fs-xl); min-width: 0; }
+.modal-hd .x {
+  cursor: pointer; color: var(--ink-400); font-size: 26px; line-height: 1;
+  width: 36px; height: 36px; border-radius: 50%; flex: 0 0 36px;
+  display: grid; place-content: center; transition: .15s var(--ease);
+}
+.modal-hd .x:hover { color: #fff; background: var(--danger); transform: scale(1.06); }
+.modal-hd .x:active { transform: scale(.96); }
+.modal-bd { padding: var(--sp-6); max-height: 68vh; overflow-y: auto; overscroll-behavior: contain; }
+.modal-ft {
+  display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, #fafcfd, #f5f8fb);
+}
+.modal-ft .row { gap: var(--sp-3); }
+/* 新增：确认框正文，比默认段落更醒目 */
+.modal-msg { margin: 0 0 var(--sp-4); font-size: var(--fs-l); line-height: 1.85; color: var(--ink-900); }
+.modal-msg:last-child { margin-bottom: 0; }
+@media (max-width: 900px) {
+  .mask { padding: 0; align-items: stretch; }
+  .modal, .modal.wide, .modal.xwide { width: 100%; border-radius: 0; display: flex; flex-direction: column; min-height: 100vh; }
+  .modal-hd { padding: var(--sp-4); position: sticky; top: 0; z-index: 3; }
+  .modal-hd h3 { font-size: var(--fs-l); }
+  .modal-bd { padding: var(--sp-4); max-height: none; flex: 1; }
+  .modal-ft { padding: var(--sp-3) var(--sp-4); position: sticky; bottom: 0; z-index: 3; }
+}
+
+/* ---------------- 轻提示 ---------------- */
+.toast-host {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999;
+  display: flex; flex-direction: column; gap: 10px; align-items: center;
+  width: max-content; max-width: min(680px, 92vw); pointer-events: none;
+}
+.toast {
+  pointer-events: auto; background: #fff; border: 1px solid var(--line);
+  border-left: 4px solid var(--brand-600); box-shadow: var(--shadow-m);
+  border-radius: var(--radius); padding: 13px 20px; font-size: var(--fs-base);
+  color: var(--ink-900); max-width: min(680px, 92vw); line-height: 1.6;
+  animation: slide .22s var(--ease); word-break: break-word;
+}
+.toast.ok   { border-left-color: var(--ok);     background: linear-gradient(90deg, var(--ok-bg), #fff 42%); }
+.toast.warn { border-left-color: var(--warn);   background: linear-gradient(90deg, var(--warn-bg), #fff 42%); }
+.toast.err  { border-left-color: var(--danger); background: linear-gradient(90deg, var(--danger-bg), #fff 42%); }
+@keyframes slide { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------------- 新版提示条（系统发了新版、当前页面还是旧版时挂底部） ---------------- */
+.update-bar {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 998;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  max-width: min(760px, 92vw); padding: 12px 18px;
+  background: linear-gradient(90deg, var(--warn-bg), #fff 55%);
+  border: 1px solid var(--warn-line); border-left: 4px solid var(--warn);
+  border-radius: var(--radius); box-shadow: var(--shadow-m);
+  font-size: var(--fs-base); color: var(--ink-900); line-height: 1.6;
+}
+
+/* ---------------- 页签 ---------------- */
+.tabs {
+  display: flex; gap: 4px; border-bottom: 1px solid var(--line);
+  padding-top: var(--sp-1); margin-bottom: var(--sp-6); overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { height: 0; }
+.tabs .tab {
+  padding: 11px 20px; font-size: var(--fs-base); color: var(--ink-500); cursor: pointer;
+  border-bottom: 3px solid transparent; white-space: nowrap; border-radius: var(--radius-s) var(--radius-s) 0 0;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease); font-weight: 500;
+}
+.tabs .tab:hover { color: var(--brand-600); background: var(--brand-50); }
+.tabs .tab.on {
+  color: var(--brand-700); border-bottom-color: var(--brand-600); font-weight: 700;
+  background: linear-gradient(180deg, rgba(0, 65, 130, .07), transparent);
+}
+.tabs .tab .n { font-size: var(--fs-s); color: var(--ink-400); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.tabs .tab.on .n { color: var(--brand-500); }
+.config-tabs { gap: var(--sp-2); padding-bottom: var(--sp-2); margin-bottom: var(--sp-5); border-bottom: 1px solid var(--line); }
+
+/* 评审类型模板与简化配置向导 */
+.template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.template-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 7px;
+  padding: var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--bg-surface); color: var(--ink-800); text-align: left; cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.template-card:hover { border-color: var(--brand-400); background: var(--brand-50); }
+.template-card.selected { border-color: var(--brand-600); background: var(--brand-50); box-shadow: var(--ring); }
+.template-card:disabled { cursor: not-allowed; opacity: .65; }
+.template-card b { font-size: var(--fs-l); color: var(--brand-800); }
+.template-card .sub { line-height: 1.65; }
+.template-meta { font-size: var(--fs-s); color: var(--ink-500); line-height: 1.6; }
+.scoring-mode-grid, .summary-mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.config-summary {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3) var(--sp-5);
+  padding: var(--sp-4); margin-bottom: var(--sp-4); border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--muted-bg);
+}
+.config-summary b { font-size: var(--fs-m); color: var(--ink-800); }
+.config-summary .sub { margin-top: 4px; line-height: 1.65; }
+.config-compact-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.config-compact-item { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface); overflow: hidden; }
+.config-compact-item > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: 12px 14px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink-800);
+}
+.config-compact-item > summary::-webkit-details-marker { display: none; }
+.config-compact-item > summary::after { content: '+'; color: var(--brand-600); font-size: var(--fs-xl); }
+.config-compact-item[open] > summary::after { content: '−'; }
+.config-compact-item[open] > summary { border-bottom: 1px solid var(--line); background: var(--brand-50); }
+.config-compact-body { padding: var(--sp-4); }
+.config-advanced { margin-top: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.config-advanced > summary { cursor: pointer; color: var(--brand-700); font-weight: 600; }
+.config-advanced[open] > summary { margin-bottom: var(--sp-4); }
+.wizard-steps { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.wizard-step { padding: 7px 12px; border-radius: var(--radius-pill); background: var(--muted-bg); color: var(--ink-500); font-size: var(--fs-s); font-weight: 600; }
+.wizard-step.active { background: var(--brand-600); color: #fff; }
+@media (max-width: 900px) {
+  .template-grid, .scoring-mode-grid, .summary-mode-grid, .config-summary { grid-template-columns: 1fr; }
+}
+
+/* ---------------- 评审工作台：材料 + 评分同屏 ---------------- */
+.split { display: grid; grid-template-columns: minmax(380px, 46%) minmax(420px, 54%); gap: var(--sp-4); align-items: start; }
+.split.compare { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+@media (max-width: 1200px) { .split { grid-template-columns: 1fr; } }
+
+/* 分组与评委页的两张评审对象表（未分组 / 组内）：
+   原先挤在 46%/54% 两栏里，右侧 8 列固定宽度之和已超过栏宽，名称列被自动布局压到
+   一两个字宽，长标题竖着换七八行、行高参差且右侧「操作」被裁掉。这里改成上下整行铺开，
+   固定列按内容重新分配后把剩余宽度全部让给名称列；名称 / 类别字号由脚本逐格调档，
+   最低均为 15px，装不下由表格横向滚动兜底。 */
+.split.proj-lists { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+.split.proj-lists > div { min-width: 0; }
+/* 名称 / 类别两列由 panel.js 的 fitTable() 按实际可用宽度逐格调字号：
+   名称 16 / 15.5 / 15px，类别固定 15px；放不下由横向滚动兜底。
+   窄屏（≤1180px 卡片态）fitTable 会清空内联字号，把字号交回 CSS。 */
+table.tbl.proj-tbl .proj-name {
+  display: block; font-size: 16px; line-height: 1.5;
+  overflow-wrap: break-word; word-break: normal;
+}
+table.tbl.proj-tbl .proj-cat {
+  display: block; font-size: 15px; line-height: 1.5; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+/* 名称列下限按 data-label 认列，不用 nth-child：两张表列序不同
+   （组内评审对象表在名称前多了「组内序号 / 原始序号」），按位置写会把 240px 加到原始序号上，
+   评审对象名称反而被压成一字一行——上一版就是这么错的。data-label 由 table() 按表头原样下发。 */
+table.tbl.proj-tbl { min-width: 960px; table-layout: fixed; }
+table.tbl.proj-tbl th[data-label="评审对象名称"] { min-width: 240px; }
+/* 组内评审对象表比未分组表多出「组内序号 / 已配评委 / 已提交 / 下发情况 / 操作」几列：
+   给整表一个更高的下限，装不下时整体横向滚动，绝不把新增的推荐单位、第一完成人挤成折行。 */
+.proj-list-wide table.tbl.proj-tbl { min-width: 1390px; }
+/* 新增两列的固定列宽由表格列宽控制，这里只负责"一行放不下就省略号 + 全文 title"，不换行撑高行。 */
+table.tbl.proj-tbl .proj-unit, table.tbl.proj-tbl .proj-first {
+  display: block; font-size: var(--fs-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 列多以后保持统一阅读字号，空间不足由表格横向滚动兜底。 */
+table.tbl.proj-tbl th, table.tbl.proj-tbl td { font-size: var(--fs-m); }
+table.tbl.proj-tbl.compact th, table.tbl.proj-tbl.compact td { padding: 7px 8px; }
+/* 组内序号的上/下移按钮：通用 .btn.sm 的 12px 内边距在 128px 的列里会把三件套挤到换行 */
+table.tbl.proj-tbl .seq-move.btn { min-width: 24px; padding: 0 5px; }
+
+/* 1180px 以下不再保留 8 列宽表：切成"一行一张卡"，否则操作列会被挤出可视区。
+   与 ≤760px 的手机卡片同一套形态，只是提前到平板/窄窗口。 */
+@media (max-width: 1180px) {
+  /* 选择器带上 table.tbl，才能压过上面那条同优先级的 min-width: 960px */
+  table.tbl.proj-tbl, table.tbl.proj-tbl thead, table.tbl.proj-tbl tbody,
+  table.tbl.proj-tbl tr, table.tbl.proj-tbl td { display: block; width: auto; }
+  table.tbl.proj-tbl { min-width: 0; width: 100%; }
+  .proj-list-wide table.tbl.proj-tbl { min-width: 0; }
+  table.tbl.proj-tbl thead { display: none; }
+  table.tbl.proj-tbl tr {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface);
+    padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--shadow-s); position: relative;
+  }
+  table.tbl.proj-tbl td {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 3px 0; border: 0; text-align: left !important; font-size: var(--fs-m);
+  }
+  table.tbl.proj-tbl td > * { text-align: right; min-width: 0; }
+  table.tbl.proj-tbl td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); color: var(--ink-500); font-size: var(--fs-s);
+    flex: 0 0 auto; max-width: 42%;
+  }
+  table.tbl.proj-tbl td.td-raw::before { display: none; }
+  table.tbl.proj-tbl td.td-raw { justify-content: flex-start; }
+  table.tbl.proj-tbl td.td-pick { position: absolute; right: 12px; top: 10px; width: auto; }
+  /* 卡片模式里"选择"是勾选框，不是一列数据：不显示列名标签，也给它留出右上角的位置，
+     否则组内序号那一行的输入框与上下移按钮会压到勾选框上（新增两列后格子更挤，必须让位）。 */
+  table.tbl.proj-tbl td.td-pick::before { display: none; }
+  table.tbl.proj-tbl td.td-pick + td { padding-right: 34px; }
+  table.tbl.proj-tbl td .ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  table.tbl.proj-tbl td[colspan] { display: block; text-align: center; }
+  table.tbl.proj-tbl td[colspan]::before { display: none; }
+}
+
+.pane {
+  background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--radius-l);
+  display: flex; flex-direction: column; box-shadow: var(--shadow-s); overflow: hidden;
+}
+.pane-hd {
+  padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
+  background: linear-gradient(180deg, #fdfeff, #f8fbfe);
+}
+.pane-bd { padding: var(--sp-4); }
+
+.viewer {
+  height: 640px; background: var(--muted-bg); border-radius: var(--radius);
+  border: 1px solid var(--line); overflow: hidden; position: relative;
+  box-shadow: inset 0 1px 3px rgba(0, 31, 56, .07);
+}
+.viewer iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+@media (max-width: 900px) { .viewer { height: 68vh; } }
+
+/* 材料预览的等待态：转圈 + 明确标题 + 一句"要等多久"的说明。
+   宁可多一行字，也不要在深色查看器加载前只留一块安静的空白。 */
+.mat-loading {
+  min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px; text-align: center; color: var(--ink-700);
+}
+.mat-loading b { font-size: 17px; color: var(--ink-900); }
+.mat-loading .sub { max-width: 380px; line-height: 1.7; }
+.spin {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 3px solid var(--brand-100); border-top-color: var(--brand-500);
+  animation: grs-spin .9s linear infinite;
+}
+@keyframes grs-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+
+/* ============ 专家首页：待评任务核心卡 ============ */
+.hero-task {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5); align-items: center;
+  padding: var(--sp-5) var(--sp-6); margin-bottom: var(--sp-4); border-radius: var(--radius-l);
+  background: linear-gradient(115deg, var(--brand-800) 0%, var(--brand-600) 52%, var(--brand-500) 100%);
+  color: #fff; box-shadow: 0 12px 32px rgba(0, 45, 90, .26); position: relative; overflow: hidden;
+}
+.hero-task::after {
+  content: ''; position: absolute; right: -60px; top: -70px; width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,0) 68%); pointer-events: none;
+}
+.hero-main { position: relative; min-width: 0; }
+.hero-k { font-size: var(--fs-l); font-weight: 600; letter-spacing: 3px; color: #cfe1f5; }
+.hero-n { font-size: 68px; line-height: 1.02; font-weight: 800; font-family: var(--mono); letter-spacing: -2px; margin: 2px 0; }
+.hero-s { font-size: var(--fs-l); color: #d8e7f7; }
+.hero-main .btn { position: relative; }
+.hero-main .btn.primary { background: #fff; border-color: #fff; color: var(--brand-700); font-weight: 700; box-shadow: 0 6px 18px rgba(0,20,40,.22); }
+.hero-main .btn.primary:hover { background: #eef5fc; border-color: #eef5fc; color: var(--brand-800); }
+.hero-main .btn:not(.primary) { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.34); color: #fff; }
+.hero-main .btn:not(.primary):hover { background: rgba(255,255,255,.2); color: #fff; }
+.hero-side { display: flex; gap: var(--sp-2); position: relative; flex-wrap: wrap; justify-content: flex-end; }
+.mini {
+  min-width: 82px; padding: 9px 14px; border-radius: var(--radius); text-align: center;
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+}
+.mini b { display: block; font-size: var(--fs-xl); font-family: var(--mono); line-height: 1.2; color: #eaf3fb; }
+.mini span { font-size: var(--fs-s); color: #b9d2ea; }
+.mini.danger b { color: #ffd7d9; }
+.mini.danger { background: rgba(191,43,50,.26); border-color: rgba(255,160,166,.42); }
+@media (max-width: 900px) {
+  .hero-task { grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); padding: var(--sp-4); }
+  .hero-n { font-size: 52px; }
+  .hero-side { justify-content: flex-start; }
+}
+
+/* 紧凑形态：醒目但不占地（专家首页顶部条） */
+.hero-task.compact { padding: var(--sp-3) var(--sp-5); gap: var(--sp-4); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 45, 90, .18); }
+.hero-task.compact .hero-main { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.hero-task.compact .hero-k { font-size: var(--fs-m); letter-spacing: 1px; }
+.hero-task.compact .hero-n { font-size: 32px; line-height: 1; }
+.hero-task.compact .hero-s { font-size: var(--fs-m); }
+.hero-task.compact .btn { padding: 6px 16px; font-size: var(--fs-m); }
+
+/* 未评完的行置顶并做视觉突出 */
+/* 未办结行：一条左侧色条 + 极浅底色 + 状态胶囊实心放大来表意，靠"点"而非大面积渐变抓眼球 */
+table.tbl tr.row-open > td { background: var(--brand-50); color: var(--ink-900); }
+table.tbl tr.row-open > td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand-600);
+  font-weight: 800; color: var(--brand-700); background: var(--brand-100);
+}
+table.tbl tr.row-open > td:nth-child(2) { font-weight: 700; }
+
+/* 触屏设备统一扩大点击热区，避免窄屏下 36px 小按钮误触。 */
+@media (pointer: coarse) {
+  .btn, .btn.sm, .btn.lg { min-height: 44px; }
+}
+table.tbl tr.row-open:hover > td { background: var(--brand-100); }
+table.tbl tr.row-open:hover > td:first-child { background: var(--brand-200); }
+table.tbl tr.row-open .pill { padding: 4px 11px; font-size: var(--fs-m); font-weight: 700; }
+table.tbl tr.row-open .pill.grey, table.tbl tr.row-open .pill.warn { background: var(--brand-600); border-color: var(--brand-600); color: #fff; }
+table.tbl tr.row-open .pill.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+@media (max-width: 900px) {
+  .hero-task.compact { padding: var(--sp-3) var(--sp-4); }
+  .hero-task.compact .hero-n { font-size: 26px; }
+}
+
+/* ============ 评审工作台：材料优先 ============ */
+/* 评分栏收窄到 22%（最小 296px），其余全部让给材料 */
+.split.work { grid-template-columns: minmax(0, 1fr) minmax(296px, 22%); align-items: start; gap: var(--sp-3); }
+.split.work.compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(296px, 20%); }
+.split.work .pane--score {
+  position: sticky; top: calc(var(--header-h) + var(--sp-3));
+  max-height: calc(100vh - var(--header-h) - var(--sp-5));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.split.work .mat-list { max-height: 118px; margin-bottom: var(--sp-3); }
+/* 历史版本收在预览下方：次要色、细描边，点开才出现下拉，不与主流程抢视线 */
+.split.work .viewer { height: calc(100vh - 288px); min-height: 508px; }
+.ver-foot {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line);
+}
+.ver-foot .btn { color: var(--ink-500); border-color: transparent; min-height: 30px; font-size: var(--fs-s); }
+.ver-foot .btn:hover { color: var(--brand-700); background: var(--brand-50); }
+.ver-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ver-row select { min-height: 30px; font-size: var(--fs-s); }
+
+/* 材料条目：未选中有实底描边，选中项用实心品牌蓝渐变＋白字，对比拉满 */
+.split.work .mat {
+  border: 1.5px solid var(--brand-200); background: var(--brand-50);
+  padding: 12px 14px; font-size: var(--fs-l); font-weight: 600; color: var(--brand-800);
+  box-shadow: var(--shadow-s);
+}
+.split.work .mat:hover { border-color: var(--brand-500); background: var(--brand-100); }
+.split.work .mat.on {
+  border-color: var(--brand-700); color: #fff; font-weight: 700;
+  background: linear-gradient(100deg, var(--brand-700) 0%, var(--brand-500) 100%);
+  box-shadow: 0 4px 14px rgba(0, 65, 130, .32);
+}
+.split.work .mat.on .sub, .split.work .mat.on .tag { color: #dbe9f8; }
+.split.work .mat.on .tag { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .34); }
+
+/* ============ 通用评审：配置表单、材料清单、阶段时间线 ============ */
+.schema-form { align-items: start; }
+.schema-form .field { min-width: 0; }
+.schema-form .field label { display: block; margin-bottom: 6px; font-weight: 600; color: var(--ink-800); }
+.schema-form .field input,
+.schema-form .field select,
+.schema-form .field textarea { width: 100%; }
+.schema-form .req { color: var(--danger); }
+.schema-form .err-text { color: var(--danger); font-size: var(--fs-s); margin-top: 4px; }
+.code-editor {
+  width: 100%; resize: vertical; font-family: var(--mono); font-size: var(--fs-m); line-height: 1.55;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; background: #0f2235; color: #e7f1fb;
+}
+.material-checklist { display: grid; gap: 8px; }
+.material-check {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface);
+}
+.material-check.ok { border-color: #9ccfb1; background: #f2fbf5; }
+.material-check .sub { grid-column: 1 / -1; }
+.stage-timeline { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.stage-item {
+  flex: 1 0 190px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface);
+}
+.stage-item.active { border-color: var(--brand-500); background: var(--brand-50); box-shadow: var(--shadow-s); }
+.stage-item.completed { border-color: #9ccfb1; background: #f2fbf5; }
+.stage-order {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand-100); color: var(--brand-700); font-weight: 700;
+}
+.stage-item > .tag { grid-column: 2; justify-self: start; }
+
+/* 评分栏：总分输入置顶，参考维度下移 */
+.split.work .pane--score .pane-bd { display: flex; flex-direction: column; }
+.split.work .pane--score .total-box { order: 1; }
+.split.work .pane--score .field { order: 2; }
+.split.work .pane--score .row { order: 3; }
+/* 评分栏按钮带（暂存草稿 / 正式提交 / 撤回修改 / 修订记录）：四个动作权重接近，
+   窄栏里靠 flex 换行会留下"3 + 1"的孤行（那个落单的按钮看着像另一组）。改成等宽网格：
+   按最小 140px 自适应列数——右侧评分栏（约 400px 宽）正好两列 2×2，
+   窄屏断点下这一栏铺满整页宽时自动变四列回到一行，不会把按钮拉成两个大饼。
+   自动暂存那句提示（`.sub`）独占整行。 */
+.split.work .pane--score .score-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--sp-3); }
+.split.work .pane--score .score-acts .btn { width: 100%; min-height: 36px; }
+.split.work .pane--score .score-acts .sub { grid-column: 1 / -1; }
+/* 提示类元素（档位不一致说明、"草稿仅本人可见"、只读回看提示）默认 order:0 会抢到总分之前，
+   导致"总分输入置顶"落空 —— 统一压到主控件之后、参考维度之前。 */
+.split.work .pane--score > .pane-bd > .note,
+.split.work .pane--score > .pane-bd > .sub,
+.split.work .pane--score > .pane-bd > .hint { order: 6; }
+/* 这一组排在按钮带（order:3）之后，而 `.note` 只写了 margin-bottom、没有 margin-top：
+   已提交态下"本人当时提交的评分（只读回看）"那块会**紧贴撤回修改/修订记录的下沿**，
+   两块挤成一片、看不出断行（界面反馈的"按钮和下面挤到一起"就是这一条）。补上带间距。 */
+.split.work .pane--score > .pane-bd > .note,
+.split.work .pane--score > .pane-bd > .hint { margin-top: var(--sp-4); }
+.split.work .pane--score > .pane-bd > .card { order: 9; margin-top: var(--sp-4); }
+/* 便签是低频的自助功能，压到整栏最末（参考维度卡 order:9 之后），DOM 顺序对了还不够：
+   这一栏靠 order 排版，漏写一条它就会带着默认 order:0 抢到总分输入前面 */
+.split.work .pane--score > .pane-bd > .note-quiet { order: 10; }
+/* 总分输入与总分盒的尺寸只在这一处定义（JS 不再写内联字号/内边距）。
+   窄栏压小靠的是选择器权重（0-3-0 > 0-1-0），原先用 !important 压 JS 的内联样式，
+   等于同一件事有两个出处：console.js 写着 44px/14px 16px，实际渲染的是这里的 34px/8px 10px，
+   看代码的人按内联值判断间距永远判错。 */
+.split.work .pane--score .big-score { font-size: 34px; padding: 8px 10px; }
+.split.work .pane--score .total-box { padding: 12px 14px; gap: 8px; }
+.split.work .pane--score .pane-hd { padding: 9px 12px; }
+.split.work .pane--score .pane-bd { padding: var(--sp-3); }
+
+/* ---------- 评审工作台顶部：两带各自成簇 ----------
+   六个按钮原先分两行紧贴着排（行距 8px、列距 12px），看上去像挤成一格一格的方阵；
+   窄屏下位置条还会散架——「上一条」孤零零留在右边，「下一条」掉到第二行左边。
+   改法三条：① 每带分成"信息区 + 按钮簇"，簇自己换行（要换就整簇换，不逐颗散）；
+   ② 两带之间用虚线分隔并各留内边距，两行按钮不再贴脸；③ 翻页的两颗并成一组分段控件，
+   独立的方块从三颗减到两颗，主按钮单独留白隔开。 */
+.wb-band { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; }
+.wb-band--pos { margin-top: var(--sp-1); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.wb-name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; flex: 1 1 340px; }
+.wb-name h2 { min-width: 0; overflow-wrap: anywhere; }
+.wb-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.wb-acts { display: flex; align-items: center; justify-content: flex-end; gap: 10px; row-gap: var(--sp-2); flex-wrap: wrap; flex: 0 1 auto; }
+.wb-acts .btn { min-height: 36px; }                       /* 教授们点得动：比通用 sm 高一档 */
+.wb-acts .btn-group .btn { min-height: 36px; }
+@media (max-width: 900px) {
+  .wb-band { align-items: stretch; }
+  .wb-acts { width: 100%; justify-content: stretch; }      /* 整簇占满一行，按钮等分，不留右侧空洞 */
+  /* basis 取 auto（内容宽）而不是 0：写 `flex:1 1 0` 时三颗按钮会被等分成 110px，
+     把「评审对象信息（参考）」压到掉字（nowrap 之下文字溢出边框）。flex 项默认的
+     min-width:auto 正好等于文字宽，配 auto 基底既铺满又不会掉字。 */
+  .wb-acts .btn { flex: 1 1 auto; font-size: var(--fs-m); }
+  /* 翻页那一簇单独处理：三颗挤一行会把「← 上一条」压到 79px（比文字本身还窄，直接溢出边框），
+     改成上下两段——上一条/下一条占满一行，跳下一个未评另起一行，颗颗都点得动也不掉字 */
+  .wb-acts--nav { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+  .wb-acts--nav .btn, .wb-acts--nav .btn-group { flex: 0 0 auto; width: 100%; min-width: 0; }
+  .wb-acts--nav .btn-group { display: flex; }
+  .wb-acts--nav .btn-group .btn { flex: 1 1 0; min-width: 0; }
+}
+
+/* ---------------- 标签页操作条（.pbar）：与上下内容各留一段空白，主/次按钮分簇 ----------------
+   管理端几个标签页的工具条原先写作 .row mb0：mb0 把下边距清零，而上方的统计网格 .grid 只有
+   内部 gap、没有下外边距，于是这一行按钮被夹在统计卡与提示框之间，上下实测都是 0px。
+   现在统一成一条"操作条"：上下各留 sp-4，主操作与次要操作之间用一条竖线分簇，右侧状态标签仍靠最右。 */
+.pbar { gap: 10px; row-gap: var(--sp-2); margin: var(--sp-4) 0; }
+.pbar .btn { min-height: 34px; }
+/* 页签自己已经带 22px 下边距，紧跟页签的第一条操作条只补一点点，免得留白叠成空洞 */
+.pbar:first-child { margin-top: var(--sp-1); }
+.pbar-alt {
+  display: flex; align-items: center; gap: 10px; row-gap: var(--sp-2); flex-wrap: wrap;
+  margin-left: var(--sp-2); padding-left: var(--sp-4); border-left: 1px solid var(--line);
+}
+/* 卡片内部（tight 卡）的标题行：上方不要留白，只在它和表格之间留一段 */
+.pbar-tight { gap: 10px; row-gap: var(--sp-2); margin: 0 0 var(--sp-3); }
+@media (max-width: 1080px) {
+  /* 这条竖线只在"整簇按钮还能排在一行"时才成立：实测约 1060px 起操作条就会换行，
+     换行后线会孤零零立在半行宽的开头，读起来像漏了个字符，所以宁可不要分隔。 */
+  .pbar-alt { border-left: 0; padding-left: 0; margin-left: 0; }
+}
+@media (max-width: 900px) {
+  /* 窄屏让次要操作自成一整行（靠左），不与主操作抢同一行的位置 */
+  .pbar-alt { width: 100%; }
+}
+
+@media (max-width: 1200px) {
+  .split.work { grid-template-columns: minmax(0, 1fr); }
+  .split.work.compare { grid-template-columns: minmax(0, 1fr); }
+  .split.work .viewer { height: 72vh; min-height: 420px; }
+  .split.work .pane--score { position: static; max-height: none; overflow: visible; }
+}
+
+
+.mat-list { display: flex; flex-direction: column; gap: 7px; max-height: 224px; overflow-y: auto; padding-right: 2px; }
+.mat {
+  display: flex; align-items: center; gap: var(--sp-3); padding: 11px 13px;
+  border: 1px solid var(--line); border-radius: var(--radius-s);
+  font-size: var(--fs-m); cursor: pointer; background: #fff;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.mat:hover { border-color: var(--brand-300); background: var(--brand-50); box-shadow: var(--shadow-s); }
+.mat.on {
+  border-color: var(--brand-600); background: linear-gradient(90deg, var(--brand-100), var(--brand-50));
+  box-shadow: inset 4px 0 0 var(--brand-600); font-weight: 600; color: var(--brand-700);
+}
+/* 组卡片可拖动排序（「建组并归组」）：拖动中的卡片半透明抬起，落点用顶部一条主色横线标出来。
+   只给视觉反馈，不改点击选中：drop 才提交新顺序，dragend 一律复原（中途放弃等于什么都没发生）。 */
+.mat-group[draggable] { cursor: grab; }
+.mat--drag { opacity: .45; box-shadow: var(--shadow); }
+.mat--drop { border-color: var(--brand-600); box-shadow: inset 0 3px 0 var(--brand-600); }
+.mat .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.score-row {
+  display: grid; grid-template-columns: 1fr 108px; gap: var(--sp-4); align-items: start;
+  padding: var(--sp-4) 0; border-bottom: 1px dashed var(--line);
+}
+.score-row:last-child { border-bottom: 0; }
+.score-row .ind-name { font-weight: 700; font-size: var(--fs-base); line-height: 1.6; }
+.score-row .ind-name + .sub { display: block; margin-top: 3px; }
+.score-row input[type=number] { text-align: right; font-family: var(--mono); font-size: var(--fs-l); font-weight: 700; min-height: var(--ctl-h); }
+/* 醒目总分输入（评审工作台）：视图自带内联尺寸，这里补齐态与微调 */
+.big-score { font-size: 44px; padding: 10px 14px; font-weight: 800; font-variant-numeric: tabular-nums; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background var(--dur) var(--ease); }
+.big-score:hover { border-color: var(--brand-600); }
+.big-score:focus { border-color: var(--brand-600); background: #fff; box-shadow: var(--ring), inset 0 0 0 1px rgba(0, 65, 130, .12); }
+.big-score:disabled { background: var(--muted-bg); color: var(--ink-400); border-color: var(--line-strong); }
+.big-score::-webkit-outer-spin-button, .big-score::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+@media (max-width: 560px) { .score-row { grid-template-columns: 1fr 84px; gap: var(--sp-2); } }
+
+.band-legend { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.band-legend .b {
+  flex: 1; min-width: 112px; border: 1px solid var(--line); border-radius: var(--radius-s);
+  padding: 8px 11px; font-size: var(--fs-s); text-align: center; background: #fff; color: var(--ink-600);
+  transition: .15s var(--ease);
+}
+.band-legend .b.on {
+  border-color: var(--brand-600); background: linear-gradient(180deg, var(--brand-50), var(--brand-100));
+  font-weight: 700; color: var(--brand-700); box-shadow: inset 0 -2px 0 var(--brand-600), var(--shadow-s);
+}
+
+.total-box {
+  display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-4) var(--sp-5);
+  background: linear-gradient(135deg, #f1f7fd, #e2eefb);
+  border: 1px solid var(--brand-100); border-radius: var(--radius-l); position: relative; overflow: hidden;
+}
+.total-box::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: var(--grad-accent); }
+.total-box .k { font-size: var(--fs-m); color: var(--ink-600); font-weight: 600; }
+.total-box .v {
+  font-size: 40px; font-weight: 800; color: var(--brand-700); line-height: 1.1;
+  font-family: var(--mono); letter-spacing: -1px;
+}
+
+/* ---------------- 分配矩阵 ---------------- */
+.matrix th.rot { height: 118px; vertical-align: bottom; padding: 6px 4px; }
+.matrix th.rot > div { transform: rotate(-62deg); transform-origin: left bottom; white-space: nowrap; width: 34px; font-size: var(--fs-xs); }
+.matrix td.cell { text-align: center; padding: 5px; }
+.matrix .matrix-cell { display: inline-grid; place-items: center; min-width: 38px; min-height: 38px; padding: 2px; border: 0; background: transparent; cursor: pointer; border-radius: var(--radius-s); }
+.matrix .matrix-cell:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.matrix td.cell .sq {
+  width: 26px; height: 26px; border-radius: var(--radius-s); border: 1px solid var(--line-strong);
+  margin: 0 auto; display: grid; place-content: center; font-size: var(--fs-s); font-weight: 700;
+  transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.matrix td.cell .sq.p { background: #fff; }
+.matrix td.cell .sq.i { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+.matrix td.cell .sq.s { background: var(--ok-bg);    border-color: var(--ok-line);   color: var(--ok); }
+.matrix td.cell .sq.r { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
+.matrix td.cell:hover .sq { border-color: var(--brand-500); transform: scale(1.12); box-shadow: var(--shadow-s); }
+
+/* ---------------- 时间轴 ---------------- */
+.timeline { position: relative; padding-left: 22px; }
+.timeline::before {
+  content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px;
+  background: linear-gradient(180deg, var(--brand-300), var(--line) 88%);
+}
+.timeline .ev { position: relative; padding: 9px 0; font-size: var(--fs-m); line-height: 1.7; }
+.timeline .ev::before {
+  content: ''; position: absolute; left: -22px; top: 15px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--brand-600); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--brand-100);
+}
+.timeline .ev .t { color: var(--ink-400); font-size: var(--fs-s); font-family: var(--mono); }
+
+/* ---------------- 进度条 ---------------- */
+.bar {
+  height: 10px; border-radius: var(--radius-pill); background: var(--muted-bg);
+  overflow: hidden; min-width: 78px; box-shadow: inset 0 1px 2px rgba(0, 31, 56, .10);
+  border: 1px solid var(--line);
+}
+.bar > i {
+  display: block; height: 100%; background: var(--grad-bar); border-radius: var(--radius-pill);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+  transition: width .32s var(--ease);
+}
+.bar > i.ok   { background: var(--grad-bar-ok); }
+.bar > i.warn { background: var(--grad-bar-warn); }
+.bar > i.danger { background: linear-gradient(90deg, #a01e24, #d9484f); }
+
+/* ---------------- 键值对 ---------------- */
+.kv { display: grid; grid-template-columns: 132px 1fr; gap: 9px var(--sp-4); font-size: var(--fs-base); line-height: 1.7; }
+.kv .k { color: var(--ink-500); }
+.kv > .k + * { min-width: 0; word-break: break-word; }
+@media (max-width: 560px) { .kv { grid-template-columns: 104px 1fr; gap: 7px var(--sp-3); font-size: var(--fs-m); } }
+
+/* ---------------- 骨架屏 ---------------- */
+.skel {
+  height: 16px; background: var(--grad-skel); background-size: 200% 100%;
+  border-radius: var(--radius-s); animation: sk 1.15s var(--ease) infinite;
+}
+@keyframes sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ---------------- 评审准备度步骤条 ---------------- */
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); }
+.step {
+  display: flex; flex-direction: column; gap: 6px; position: relative;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--bg-surface); min-width: 0;
+}
+.step-no {
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--mono); font-weight: 700; font-size: var(--fs-m);
+  background: var(--muted-bg); color: var(--ink-500); border: 1px solid var(--line);
+}
+.step-name { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--fs-l); color: var(--ink-900); flex-wrap: wrap; }
+.step-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.step-main .sub { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+.step .btn { align-self: flex-start; margin-top: 2px; }
+/* 三种状态只用左边一道色条 + 序号底色说话：管理员扫一眼就知道卡在哪一步 */
+.step--done { border-color: var(--ok-line); }
+.step--done .step-no { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+.step--warn { border-color: var(--warn-line); }
+.step--warn .step-no { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-line); }
+.step--todo { border-left: 4px solid var(--danger); }
+.step--todo .step-no { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-line); }
+@media (max-width: 1439px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px)  { .steps { grid-template-columns: 1fr; } .step { flex-direction: row; align-items: flex-start; gap: 10px; } .step .btn { align-self: center; margin-left: auto; } }
+
+/* ---------------- 窄屏：表格改为卡片（专家端与管理端高频页共用同一套规则） ---------------- */
+/**
+ * 手机上横着滚一张 8~10 列的表等于没得读：这里把每一行改成一张卡，
+ * 每格前面用 ::before 显示列名（列名来自 ui.js 的 table() 挂在 td 的 data-label 上，
+ * 与表头同源，不会出现两种说法）。
+ * 只在 ≤760px 生效，宽屏完全不受影响；空态那一行是单个跨列格，不参与卡片化。
+ */
+@media (max-width: 760px) {
+  .table-wrap { overflow: visible; }
+  .tbl-sort-mobile { display: block; width: 100%; margin-bottom: 8px; }
+  .tbl, .tbl thead, .tbl tbody, .tbl tr, .tbl td { display: block; width: auto; }
+  /* 卡片模式一列一行：宽表的 min-width 与固定布局必须整体撤掉。
+     注意不能只写 `table.tbl`（0-1-1）：`table.tbl.batch-tbl`（0-2-1）这类具体规则权重更高，
+     会把 min-width 继续带进卡片模式（实测看板「汇总快照」仍被 680px 撑宽）。
+     `table.tbl[class]` 与它们同为 0-2-1，靠媒体块在源序靠后取胜，新增宽表也自动覆盖。 */
+  table.tbl { min-width: 0; table-layout: auto; }
+  table.tbl[class] { min-width: 0; }
+  /* 专家名单：卡片模式一列一行，恢复自动布局并取消两行截断——手机上要能读全文 */
+  table.tbl.expert-tbl { table-layout: auto; }
+  table.tbl .clamp-2 { display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: unset; }
+  table.tbl.judge-tbl { min-width: 0; }
+  table.tbl.expert-tbl .name-cell { align-items: flex-end; }
+  table.tbl.expert-tbl .group-tags { justify-content: flex-end; }
+  /* 分组与评委的两张评审对象表同理：960px 表宽与名称列 240px 下限都得撤，
+     否则 ≤760px 时 .table-wrap 已改为 overflow:visible，会把整页撑到 994px 横向滚。 */
+  table.tbl.proj-tbl { min-width: 0; }
+  table.tbl.proj-tbl th[data-label="评审对象名称"] { min-width: 0; }
+  /* 实时评分同理：卡片模式下名称列的下限要撤掉，否则每张卡仍是 360px 宽 */
+  table.tbl.live-tbl th:nth-child(2), table.tbl.live-tbl td:nth-child(2) { min-width: 0; max-width: none; }
+  .tbl thead { display: none; }
+  .tbl tr {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-surface);
+    padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--shadow-s);
+  }
+  .tbl td {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 3px 0; border: 0; text-align: left !important; font-size: var(--fs-m);
+  }
+  .tbl td > * { text-align: right; min-width: 0; }
+  .tbl td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); color: var(--ink-500); font-size: var(--fs-s);
+    flex: 0 0 auto; max-width: 42%;
+  }
+  /* 没有列名的格子（例如纯操作按钮列）不留出格的空标签位 */
+  .tbl td.td-raw::before { display: none; }
+  .tbl td.td-raw { justify-content: flex-start; }
+  .tbl td.td-pick { position: absolute; right: 12px; top: 10px; width: auto; }
+  /* L-01：勾选框绝对定位在右上角，紧跟其后的那格要留出右侧空间，否则首列文字会被盖住 */
+  .tbl td.td-pick + td { padding-right: 34px; }
+  .tbl tr { position: relative; }
+  .tbl td .ops { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  /* 专家名单的操作列在宽屏是一行四列网格；卡片模式下回到普通成组按钮，避免四等分把短标签拉散 */
+  table.tbl.expert-tbl td .ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  table.tbl.expert-tbl td .ops .btn { width: auto; padding-left: 12px; padding-right: 12px; }
+  /* 卡片模式一列一行，操作列不再需要固定在右侧 */
+  table.tbl.expert-tbl th:last-child, table.tbl.expert-tbl td:last-child {
+    position: static; box-shadow: none; background: transparent;
+  }
+  /* 空态那一行仍要占满并居中，别被卡片化拆成一条细缝 */
+  .tbl td[colspan] { display: block; text-align: center; }
+  .tbl td[colspan]::before { display: none; }
+  /* 宽屏上"未办结行"靠第一格那道内阴影色条说话；卡片化后第一格不再是行首，
+     所以把同一层意思改挂在卡片左边框上，颜色的含义在两种布局里保持一致 */
+  .tbl tr.row-open { border-left: 4px solid var(--brand-600); background: var(--brand-50); }
+  .tbl tr.row-open > td { background: transparent; }
+  .tbl tr.row-open > td:first-child { box-shadow: none; background: transparent; }
+}
+
+/* ---------------- 工作台的"我的便签"：低频功能，弱化在区域最下方 ---------------- */
+/**
+ * 这块的唯一用途是给专家自己留一句备忘，评审动作（总分、意见、提交）才是主角，
+ * 所以它只减视觉权重、不减功能：虚线分隔 + 小字 + 透明底 + 无按钮外观的"保存"，
+ * 输入时（:focus）恢复成正经输入框的对比度，保证写着不费劲。
+ */
+.note-quiet { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px dashed var(--line); }
+.note-quiet-hd { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-s); color: var(--ink-500); }
+.note-quiet-sub, .note-quiet-tip { color: var(--ink-400); font-size: var(--fs-s); }
+.note-quiet textarea {
+  width: 100%; margin-top: 6px; padding: 6px 9px; resize: vertical;
+  /* 全局 textarea 的 min-height 是 100px（按"写意见"的尺寸给），便签要矮下去才不抢注意力；
+     想多写几行仍可向下拖，行高与字号照旧，不影响输入 */
+  min-height: 52px;
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-s);
+  background: transparent; box-shadow: none;
+  color: var(--ink-600); font-size: var(--fs-m); line-height: 1.6;
+}
+.note-quiet textarea::placeholder { color: var(--ink-300); }
+.note-quiet textarea:focus {
+  border-style: solid; border-color: var(--brand-200); background: var(--bg-surface);
+  color: var(--ink-900); outline: none;
+}
+.note-quiet textarea:disabled { color: var(--ink-400); border-style: solid; background: var(--muted-bg); }
+.note-quiet-act {
+  border: 0; background: none; padding: 0 2px; cursor: pointer;
+  color: var(--ink-400); font-size: var(--fs-s); text-decoration: underline; text-underline-offset: 2px;
+}
+.note-quiet-act:hover { color: var(--brand-600); }
+.note-quiet-act:disabled { color: var(--ink-300); cursor: not-allowed; text-decoration: none; }

@@ -1,0 +1,147 @@
+# ============================================================================
+# 通用评审系统 · systemd 服务样例（单机生产形态：Nginx 反代 + SQLite + 本地材料盘）
+#
+# 安装（这三条只在《装机步骤.md》第 6 步执行，本文件不会自己动手）：
+#   sudo install -m 644 deploy/generic-review.service /etc/systemd/system/generic-review.service
+#   sudo systemd-analyze verify /etc/systemd/system/generic-review.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now generic-review
+#
+# 路径口径与 docs/04-运行与部署.md 一致：代码放 /srv/generic-review，配置放 /etc/generic-review/.env。
+# 换安装位置时**必须一起改**：WorkingDirectory、ExecStart 里 node 的绝对路径、ReadWritePaths 一行四路径、EnvironmentFile。
+# unit 文件里只支持整行注释（# 开头），值后面不要写行尾注释。
+# ============================================================================
+
+[Unit]
+Description=通用评审系统（单进程 Node + SQLite）
+# 装机步骤、验收对照表与日常更新/回滚都在同目录那份文件里，运维在机器上也能翻到
+Documentation=file:///srv/generic-review/deploy/装机步骤.md
+# network-online：应用一启动就 listen，网络没就绪时 systemd 会把它算成一次失败重启，白烧重启额度
+# time-sync：截止判定、定时提醒、备份到点全押在本地时钟上，NTP 没校准时先别急着跑（真等不到也不挡启动，After 只是排序）
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+# ---- 熔断：这两条是本文件里最要紧的两行 ----
+# 应用会在"还没 listen 就把进程退出"的闸有两处。`server/index.mjs` 的启动自检三道，各打一行中文原因、
+# 各写一行进 logs/startup.log：① 库文件还躺在 backups/.quarantine/ 里（上次一键回退在"换库"中途被打断，
+# 宁可起不来也绝不建空库）；② 生产环境没配 ADMIN_INIT_PASSWORD；③ 生产且 PUBLIC_BASE_URL 不是 https。
+# 另有 `server/config.mjs` 在载入阶段直接抛错的那几道（AUTH_SECRET 为空或仍是开发默认值、
+# STORAGE_DRIVER/BACKUP_STORE 写了却不认识的值、AUTH_SECRET_PREV 与 AUTH_SECRET 相同），
+# 它们排在启动自检之前，所以 startup.log 里不会有记录，只能在 journalctl 里看。
+# 每一条都是打一行中文原因之后退出非零。只有 Restart=always 而没有次数上限时，
+# 表现是"服务看着在跑、CPU 有波动，实际无限重启循环、日志刷爆、没人知道"。
+# 这里给 600 秒窗口内最多 5 次启动：第 6 次失败后 unit 直接进 failed 状态，
+# `systemctl is-failed generic-review` 与外部监控都能抓到，journalctl 里留着完整的中文原因。
+# 处置完（补 .env / 按日志把隔离区清干净）再 `sudo systemctl reset-failed generic-review && sudo systemctl start generic-review`。
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+# ---- 身份：独立非 root 账号 ----
+# 这个进程能读全部材料、能整库读写，绝不能是 root：被 RCE 时至少还在 /srv/generic-review 与 /etc/generic-review 的权限墙里。
+# 账号是 system 账号、nologin 外壳，只用来跑服务，不给人登录。
+User=generic-review
+Group=generic-review
+
+# ---- 位置与启动命令 ----
+# 入口是 `node server/start.mjs`（等价于 npm start）。它先捕获配置加载异常并写入 startup.log，
+# 再进入 `server/index.mjs` 的迁移、监听与优雅关停。systemd 不经 shell，ExecStart 必须是可执行文件的绝对路径；
+# 而且 `npm start` 会多一层 npm 进程，收到 SIGTERM 的是 npm 不是 node，应用里那套"排空审计队列 + 排空数据库队列"
+# 的优雅退出就收不到信号。更不许用 `npm run dev`（它是 node --watch，文件一动就重启，评审中途发布前端等于把在线专家集体踢下线）。
+# node 的实际位置用 `which node` 确认：NodeSource/发行版包装到 /usr/bin/node；
+# 如果这台机器用 nvm 装的 Node，路径在 /home/generic-review/.nvm/... ——那时必须删掉下面的 ProtectHome=yes，
+# 否则服务连自己的解释器都看不见（表现是 ExecStart 直接 No such file or directory）。装机步骤里要求装系统级 Node，就是为了避开这个坑。
+WorkingDirectory=/srv/generic-review
+ExecStart=/usr/bin/node server/start.mjs
+
+# ---- 配置注入 ----
+# 口令与密钥只放这一份文件：root:root 0600。读它的是 PID 1（root），服务用户 generic-review **不需要**读权限——
+# 这正是想要的效果：进程被攻破也打不开原始配置文件，只能在 /proc/self/environ 里看到自己那份已注入的变量
+# （8788 只绑 127.0.0.1，读自己的 environ 也只有 generic-review 自己）。
+# 不加 `-` 前缀：文件不存在就该启动失败，而不是"用一堆默认值悄悄上线"（漏配 NODE_ENV 就等于本机调试口径）。
+EnvironmentFile=/etc/generic-review/.env
+# TZ 在 unit 里再兜一份：全系统的"现在"取的是进程本地时间（lib/util.mjs 的 nowStr），
+# 跑成 UTC 时截止判定、定时提醒、每日 03:30 备份会整体偏 8 小时，而界面上完全正常。
+# /api/health 的 clock.tz_offset_minutes 必须是 480，这一行就是它的来源之一。
+# .env 里同样建议写一行同值——同名键 Environment= 与 EnvironmentFile= 谁覆盖谁不宜依赖，两边一致就不用管顺序。
+# 宿主机时区也一起对上（timedatectl set-timezone Asia/Shanghai），否则 journald 显示的时间与库里的 created_at 看着差 8 小时。
+Environment=TZ=Asia/Shanghai
+
+# ---- 守护与重启 ----
+# always（不是 on-failure）：应用被 OOM killer 干掉、或 uncaughtException 后 exit(1) 都要能被拉起；
+# 人为 `systemctl stop` 属于主动动作，不会触发重启，因此 restart 才是唯一的"停机"手段（改 .env 也必须 restart 才生效）。
+# RestartSec 给 5 秒：库文件被别的进程占用、磁盘水位告急这类故障往往是瞬时的，5 秒比 100 毫秒更不容易把启动次数白烧掉。
+Restart=always
+RestartSec=5
+# 应用收到 SIGTERM 会排空审计队列与数据库队列，兜底 5 秒自杀；systemd 这边给到 30 秒，
+# 免得正在写的那一笔备份被 SIGKILL 拦腰打断——那正是隔离区闸要拦的场景（见上面 StartLimit 那段）。
+TimeoutStopSec=30
+# 不给 WatchdogSec：应用没实现 sd_notify 心跳，WatchdogSec 会在超时后把好好跑着的进程杀掉重启。
+# "进程活着"不等于"答得上话"（SQLite 语句排在长事务后面时正是如此），要盯的是 /api/health 的 ok 与 db_probe.ms。
+
+# ---- 日志 ----
+# stdout/stderr 全部进 journald：启动被拒绝时打印的中文原因（隔离区在哪个路径、口令缺哪一项）只有落进
+# journald 才能事后用 journalctl 查回来；写成文件就要额外管轮转，且 ProtectSystem=strict 下还得单独放开路径。
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=generic-review
+# 想同时留一份纯文本日志（给不看 journald 的人）就放开下一行，前提是 logs/ 已经在 ReadWritePaths 里：
+# StandardOutput=append:/srv/generic-review/logs/stdout.log
+# 排障三条：journalctl -u generic-review -n 100 --no-pager · journalctl -u generic-review -p warning · journalctl -u generic-review --since "1 hour ago"
+# 应用另外自己写 logs/errors.log（有界、含 8 位错误编号）与 logs/audit-fallback.jsonl（留痕兜底，开机自动回灌），
+# 那两个文件是业务取证用的，与 journald 各管各的，不要为了"少一个文件"把它们关掉。
+
+# ---- 文件可见范围 ----
+# 本项目的全部业务写入只落在四个目录：data（库文件 + WAL/SHM）、storage（材料 + storage/.multipart 暂存）、
+# backups（备份仓 + .stage 中转 + .quarantine 隔离区）、logs（留痕兜底与错误日志）。
+# ProtectSystem=strict 把整个文件系统挂成只读，只放开这四条：代码与 node_modules 被改不成，
+# 但**这四个目录必须在首次启动前就建好并交给 generic-review**——strict 下进程连 mkdir /srv/generic-review/data 自己都做不到
+# （ReadWritePaths 指向不存在的路径时，systemd 会直接起不来并报 Failed to set up mount namespacing）。
+# 不用 ProtectSystem=full：它只锁 /usr、/boot、/etc，代码目录与 /srv 下新建一个 data.bak/ 之类的东西照样写得进去，
+# 而 strict + 四条白名单才是"材料只能被写到该写的地方"。
+ProtectSystem=strict
+ReadWritePaths=/srv/generic-review/data /srv/generic-review/storage /srv/generic-review/backups /srv/generic-review/logs
+# 家目录整个看不见：服务账号本来就不该有 ~/.npm、~/.ssh 之类的可写角落。
+ProtectHome=yes
+# PrivateTmp=yes 对本形态是安全的，而且值得开：fs 备份仓的中转文件写在 backups/.stage/（就在白名单里），
+# **不走 os.tmpdir()**（lib/backup-store.mjs 刻意这么定的，跨盘 rename 必然 EXDEV）。
+# 今天用 os.tmpdir() 的只剩一处：对象仓形态的大份中转（备用云上形态，届时要么去掉这一行，
+# 要么把备份体积上限按内存重算——PrivateTmp 的 /tmp 是 tmpfs，写进去的就是占内存）。
+# ② PDF 入库线性化（services/material.mjs 把文件写进临时目录、调 qpdf、再读回来，约 2 倍文件体积）。
+#    它的量级由 PDF_LINEARIZE_MAX_MB（默认 80）封顶，落在这块内存盘上是可预期的；
+#    不装 qpdf 时这条完全不发生（应用找不到命令就静默用原文件），所以不必为它放宽任何路径。
+# ③ **RAR 解压曾经也走 os.tmpdir()，2026-10-21 起不走了**：解压产物是"整包体积"的量
+#    （UNZIP_MAX_TOTAL_MB 允许到 4GB），放内存盘等于一次导入吃掉一半内存，
+#    现在默认落在存储目录下的 .archive-tmp（真实磁盘、就在这四条白名单里）。
+#    要换盘就设 ARCHIVE_TMP_DIR，并同时把它加进 ReadWritePaths，否则 strict 下写不进去。
+PrivateTmp=yes
+# 新建文件默认 600/700：材料与备份包不因为"进程顺手创建"就变成全局可读，与装机步骤里的目录 700 是同一件事。
+UMask=0077
+
+# ---- 其余加固：都只锁权限，不碰上面四条写路径，也不碰备份/回退 ----
+# 不许提权（setuid、capability 一律失效）。要说清楚一件事：**本应用是会起子进程的**——
+# PDF 入库线性化 `execFile('qpdf', …)`（services/material.mjs）。这不与 NoNewPrivileges 冲突：
+# 那道闸挡的是"进程借 setuid/capability 往上走"，执行一个普通可执行文件照常允许；
+# 但运维要记住这个事实：`qpdf` 必须在服务能读能执行的路径上（apt 装的 /usr/bin/qpdf 就在），
+# 而它失败是**静默**的（退回原文件、不报错），所以别指望日志里有"没找到 qpdf"这一句。
+NoNewPrivileges=yes
+# 内核旋钮、内核模块、cgroup 树只读/不可见：与备份恢复无关，纯攻击面收敛。
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+# 只开需要的地址族：AF_INET 监听 127.0.0.1:8788、AF_INET6 出网（DNS 与可选的短信通道）、AF_UNIX 写 journald 套接字。
+# 少了 AF_UNIX 会把 StandardOutput=journal 打断（日志走 /run/systemd/journal 的 unix 套接字），别只留 INET。
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# 刻意不加 SystemCallFilter=@system-service：本应用现在会起子进程（qpdf 线性化，见上面 NoNewPrivileges 那段），
+# 而这条过滤器是"只放行名单里的调用"，本仓库没有在这套加固下实测过 execve 与 qpdf 那条链——
+# 一旦被子进程挡下，表现又是**静默退回原文件**（界面上完全看不出）。
+# 另一个理由照旧成立：Node 后续引入一个新系统调用就会在启动阶段被拦死，而现场最容易把这理解成"系统坏了"。
+# 要加的话请先在预发环境把第 9 步那一张对照表跑通，并按装机步骤第 12 步那条 sha256 对照确认线性化还在生效。
+# 单进程要同时挂 20 位专家的材料流 + 分片暂存 + 备份中转，句柄数不能靠默认：
+# systemd 的 DefaultLimitNOFILE 在各版本间差得很大（老版本 1024，新版本 524288），显式写一行省得猜机器。
+LimitNOFILE=65536
+
+[Install]
+# 服务器进多用户模式就拉起（不需要登录图形界面才起）
+WantedBy=multi-user.target

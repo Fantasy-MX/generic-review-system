@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<!-- Referrer 由服务端对这个文件下发 no-referrer（app.mjs 的静态 setHeaders）。
+     这里不再写 meta：HTTP 头优先于 meta，写了也不生效，只会在下一个读代码的人那里
+     制造"已经处理过了"的错觉。 -->
+<title>材料只读预览</title>
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/components.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #0b1420; }
+  .pv { display: flex; flex-direction: column; height: 100vh; }
+
+  /* 深色审阅外壳：与主站示例蓝同色系，顶部一条渐变描边 */
+  .pv-hd {
+    display: flex; align-items: center; gap: 12px; padding: 12px 18px; flex-wrap: wrap;
+    background: linear-gradient(180deg, #12233a 0%, #0d1a2b 100%);
+    color: #e6eff8; border-bottom: 1px solid #22354c; position: relative;
+    box-shadow: 0 4px 16px rgba(0, 12, 24, .38);
+  }
+  .pv-hd::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 2px;
+    background: linear-gradient(90deg, #004182, #2f7bc4 52%, #6aa5db);
+  }
+  .pv-hd > * { position: relative; }
+  .pv-hd .fn { font-weight: 700; font-size: 15.5px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .2px; }
+  .pv-hd .chip {
+    font-size: 13.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+    background: rgba(106, 165, 219, .16); border: 1px solid rgba(106, 165, 219, .32);
+    color: #a9cdec; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .pv-hd .chip.warn { background: rgba(196, 125, 16, .18); border-color: rgba(214, 152, 30, .42); color: #f0c977; }
+  .pv-hd .spacer { flex: 1; min-width: 8px; }
+  .pv-hd .wm-txt { font-size: 13.5px; color: #8fa9c4; letter-spacing: .3px; }
+
+  .pv-bd { flex: 1; position: relative; background: #0b1420; min-height: 0; }
+  .pv-bd iframe { width: 100%; height: 100%; border: 0; background: #fff; display: block; }
+
+  /* pdf.js 兼容渲染（浏览器没有内置 PDF 查看组件时）：连续滚动，页面白底居中，间距留白 */
+  .pv-doc { position: absolute; inset: 0; overflow: auto; background: #e9edf2; padding: 12px 0 20px;
+    -webkit-overflow-scrolling: touch; }
+  .pv-page { background: #fff; margin: 0 auto 12px; max-width: 100%; width: fit-content;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+  .pv-page canvas { display: block; max-width: 100%; }
+  /* 单页渲染失败时的重试入口：占位块仍是白底，按钮铺满，不破坏连续滚动的观感 */
+  .pv-page .pv-retry {
+    display: block; width: 100%; min-height: 160px; border: 0; background: #fff;
+    color: #004182; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .pv-page .pv-retry:hover { background: #eef5fb; }
+
+  /* 右下角常备出口：仅在原生渲染路径 3 秒后淡入，正常用户几乎不会注意 */
+  .pv-compat {
+    position: fixed; right: 14px; bottom: 14px; z-index: 50;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    background: rgba(15, 23, 42, .82); color: #dbeafe; border: 1px solid rgba(147, 197, 253, .45);
+    box-shadow: 0 4px 14px rgba(0, 8, 20, .45); opacity: .92;
+  }
+  .pv-compat:hover { opacity: 1; background: rgba(30, 58, 95, .95); }
+
+  .pv-note { position: absolute; inset: 0; display: grid; place-content: center; padding: 28px; text-align: center; color: #cfdcea; }
+  .pv-note .box {
+    max-width: 660px; background: linear-gradient(180deg, #14263c, #101d2e);
+    border: 1px solid #24384f; border-radius: 16px; padding: 28px 30px;
+    box-shadow: 0 18px 44px rgba(0, 10, 22, .5);
+  }
+  .pv-note h3 { margin: 0 0 12px; font-size: 20px; color: #fff; letter-spacing: .4px; }
+  .pv-note p { margin: 8px 0; font-size: 15px; line-height: 1.85; color: #b5c6d8; }
+
+  /* 水印层：列宽按文字长度自适应、逐格居中并裁切，避免相邻水印横向溢出叠字；
+     行用 auto + space-evenly 铺满整个可视高度，滚动区域由 JS 按尺寸补足格数 */
+  .pv-wm { position: absolute; inset: 0; pointer-events: none; opacity: .16; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); grid-auto-rows: 150px;
+    align-content: space-evenly; justify-items: center; gap: 16px 18px; padding: 18px; overflow: hidden; }
+  .pv-wm span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; align-self: center; justify-self: center;
+    font-size: 13.5px; font-weight: 600; color: #1f2937; transform: rotate(-24deg);
+    white-space: nowrap; line-height: 1.4; user-select: none; }
+  .pv-wm.light span { color: #7f93a8; }
+
+  .pv-tip {
+    padding: 9px 18px; font-size: 13.5px; color: #93aec8; line-height: 1.6;
+    background: linear-gradient(180deg, #0e1a29, #0b1420); border-top: 1px solid #22354c;
+  }
+
+  /* 加载遮罩：把"打开到渲染之间那段时间"变成看得见的进度。
+     慢的是出口带宽而不是系统（云端实测 11.4MB 全量 25 秒、首字节 0.27 秒），
+     而界面原来在这 25 秒里是一块纯黑 —— 这一块就是本遮罩存在的唯一理由。
+     2026-11-26：中心提示整体加大、加亮，并补一行"已等待 N 秒"的活性反馈；
+     静置不动的转圈最容易被当成卡死，秒表与慢网提示是让人明确感知"还在处理"的那一条。 */
+  .pv-load {
+    position: absolute; inset: 0; display: grid; place-content: center; gap: 16px;
+    text-align: center; padding: 28px;
+    background: radial-gradient(circle at 50% 42%, #14273d 0%, #0b1420 68%);
+    color: #e8f2fb;
+  }
+  .pv-spin {
+    width: 44px; height: 44px; margin: 0 auto; border: 4px solid #29405a;
+    border-top-color: #6aa5db; border-radius: 50%; animation: pvspin 1s linear infinite;
+    box-shadow: 0 0 0 7px rgba(106, 165, 219, .08), 0 8px 24px rgba(0, 10, 22, .45);
+  }
+  @keyframes pvspin { to { transform: rotate(360deg); } }
+  .pv-track {
+    width: min(460px, 74vw); height: 8px; border-radius: 999px;
+    background: #1b2c40; overflow: hidden; margin: 0 auto;
+    box-shadow: inset 0 1px 2px rgba(0, 10, 22, .6);
+  }
+  .pv-bar { height: 100%; width: 0; background: linear-gradient(90deg, #004182, #2f7bc4 55%, #6aa5db); transition: width .2s ease; }
+  /* 按区间取数那条路算不出总进度：进度条自己来回滚，只表达"确实在动"，不谎报百分比 */
+  .pv-track--indet .pv-bar { width: 34%; animation: pvslide 1.25s ease-in-out infinite alternate; transition: none; }
+  @keyframes pvslide { from { transform: translateX(-60%); } to { transform: translateX(255%); } }
+  .pv-msg { font-size: 19px; font-weight: 700; letter-spacing: .4px; color: #f3f9ff; font-variant-numeric: tabular-nums; }
+  .pv-sub { font-size: 14.5px; color: #a9c3dd; line-height: 1.7; max-width: 520px; }
+  /* 活性反馈：秒表 + 慢网提示。颜色平时低调，超过 15 秒转成暖色提醒 */
+  .pv-meta { min-height: 20px; font-size: 13.5px; color: #7f9ab6; letter-spacing: .2px; font-variant-numeric: tabular-nums; transition: color .2s ease; }
+  .pv-meta.slow { color: #f0c977; }
+  .pv-load button { display: block; margin: 10px auto 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .pv-spin { animation-duration: 2.4s; }
+    .pv-track--indet .pv-bar { animation: none; width: 100%; opacity: .5; }
+  }
+
+  /* 强制重新加载：默认走浏览器缓存（切回同一份材料不再等），但必须留一条"重来一次"的明路。
+     放在右下角、常态半透明，避免在一份只读材料上抢注意力。 */
+  .pv-reload {
+    position: fixed; right: 14px; bottom: 14px; z-index: 9;
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    display: grid; place-content: center; line-height: 1;
+    font-size: 16px; color: #cfdcea; background: rgba(18, 35, 58, .78);
+    border: 1px solid rgba(106, 165, 219, .38);
+    box-shadow: 0 6px 18px rgba(0, 10, 22, .35);
+    opacity: .55; transition: opacity .15s ease, transform .15s ease;
+  }
+  .pv-reload:hover, .pv-reload:focus-visible { opacity: 1; transform: rotate(-30deg); outline: none; }
+
+  /* 打印（含"打印为 PDF"）是另一条把材料另存出去的路：浏览器 PDF 查看器自带打印，
+     顶层 Ctrl+P 拦不住菜单里的打印。打印介质上把材料与水印一起隐藏，输出空白页，
+     屏幕阅读完全不受影响——只堵导出，不动在线查看（2026-11-07 轻量加固）。 */
+  @media print {
+    html, body { background: #fff !important; }
+    .pv, .pv-wm, .pv-reload { display: none !important; }
+    body::after { content: "评审材料仅支持在线查看，不提供打印导出。"; display: block; padding: 24px;
+      font: 14px/1.7 sans-serif; color: #333; }
+  }
+</style>
+<link rel="modulepreload" href="/js/material-cache.js">
+<!-- 带版本参数：360 一类壳浏览器对 must-revalidate 的遵守不牢，改版后靠 ?v= 强制换新 -->
+<script type="module" src="/js/preview.js?v=20261127h"></script>
+</head>
+<body>
+<div id="pv"></div>
+<button id="pv-reload" class="pv-reload" title="强制重新加载（忽略本地缓存）" aria-label="强制重新加载">↻</button>
+</body>
+</html>

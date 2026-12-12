@@ -1,0 +1,197 @@
+/* =====================================================================
+   设计令牌 —— 以「某某大学蓝 #004182」为主色重建的整套色板
+   所有颜色 / 圆角 / 阴影 / 间距 / 字号阶梯 / 渐变端点集中在 :root，
+   视图层不改一行即可整体换肤。
+   ===================================================================== */
+:root {
+  /* ---- 主色阶：示例蓝 ---- */
+  --brand-950: #00121f;
+  --brand-900: #001f38;
+  --brand-800: #002b50;
+  --brand-700: #003566;
+  --brand-600: #004182;   /* ◀ 主色 · Brand Blue */
+  --brand-500: #0b5aa8;
+  --brand-400: #2f7bc4;
+  --brand-300: #6aa5db;
+  --brand-200: #a7cbee;
+  --brand-100: #d9e9f8;
+  --brand-50:  #eef5fc;
+  --brand:      var(--brand-600);
+  --brand-hover: var(--brand-500);
+  --brand-active: var(--brand-700);
+  --brand-on:   #ffffff;
+
+  /* ---- 墨色 / 描边 ---- */
+  --ink-900: #0e1a26;
+  --ink-800: #1c2836;     /* 表头与字段标签：比 --ink-700 更重一档（components.css 有 4 处引用） */
+  --ink-700: #2c3a48;
+  --ink-600: #465766;
+  --ink-500: #5d6e7e;
+  --ink-400: #6e7f8e;     /* 4.6:1 on #fff，达 AA */
+  --ink-300: #a3b1be;
+  --line:       #e3eaf1;
+  --line-strong:#c9d6e2;
+  --line-brand: #cfe1f4;
+
+  /* ---- 语义色（文字均 ≥4.5:1 on 对应底色）---- */
+  --ok: #0f7a5a;      --ok-2: #1a9a72;  --ok-bg: #e5f5ef;  --ok-line: #b6e0d0;
+  --warn: #9a5c00;    --warn-2: #c47d10; --warn-bg: #fdf4e3; --warn-line: #f0d49a;
+  --danger: #bf2b32;  --danger-2: #d9484f; --danger-bg: #fdecee; --danger-line: #f2c2c5;
+  --info: var(--brand-600); --info-bg: var(--brand-50); --info-line: var(--brand-100);
+  --muted-bg: #f2f5f8;
+
+  /* ---- 页面底色 ---- */
+  --bg-page: #f4f7fb;
+  --bg-surface: #ffffff;
+
+  /* ---- 渐变端点 ---- */
+  --grad-sidebar: linear-gradient(176deg, #001f38 0%, #004182 58%, #0a5296 100%);
+  --grad-hero:    linear-gradient(128deg, #001427 0%, #002b50 34%, #004182 68%, #0b5aa8 100%);
+  --grad-primary: linear-gradient(180deg, #0b5199 0%, #004182 100%);
+  --grad-primary-h: linear-gradient(180deg, #1267b3 0%, #0b5aa8 100%);
+  --grad-header:  linear-gradient(180deg, #ffffff 0%, #fafcfe 100%);
+  --grad-th:      linear-gradient(180deg, #f4f8fc 0%, #eaf1f9 100%);
+  --grad-accent:  linear-gradient(90deg,  #004182 0%, #2f7bc4 52%, #6aa5db 100%);
+  --grad-accent-v:linear-gradient(180deg, #004182 0%, #2f7bc4 100%);
+  --grad-bar:     linear-gradient(90deg,  #004182 0%, #3d8ad0 78%, #6aa5db 100%);
+  --grad-bar-ok:  linear-gradient(90deg,  #0f7a5a 0%, #22a67c 100%);
+  --grad-bar-warn:linear-gradient(90deg,  #9a5c00 0%, #d3940f 100%);
+  --grad-glass:   linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.78));
+  --grad-skel:    linear-gradient(90deg, #eaf0f6 0%, #f6fafd 46%, #eaf0f6 100%);
+
+  /* ---- 圆角 ---- */
+  --radius-s: 6px;
+  --radius:   10px;
+  --radius-l: 14px;
+  --radius-xl:20px;
+  --radius-pill: 999px;
+
+  /* ---- 层次阴影（冷色调，来自品牌深蓝）---- */
+  --shadow-s: 0 1px 2px rgba(0,31,56,.06), 0 1px 3px rgba(0,31,56,.05);
+  --shadow:   0 2px 4px rgba(0,31,56,.05), 0 6px 18px rgba(0,41,80,.08);
+  --shadow-m: 0 4px 8px rgba(0,31,56,.06), 0 12px 28px rgba(0,41,80,.12);
+  --shadow-l: 0 12px 24px rgba(0,26,50,.14), 0 32px 64px rgba(0,31,56,.20);
+  --shadow-brand: 0 6px 18px rgba(0,65,130,.26);
+
+  /* ---- 间距 ---- */
+  --sp-0: 2px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 22px; --sp-6: 30px; --sp-7: 40px; --sp-8: 54px;
+
+  /* ---- 字号阶梯（评审专家长时间阅读，整体放大一档）---- */
+  --fs-xs:   13px;    /* 仅用于计数徽标等极次要信息 */
+  --fs-s:    13.5px;  /* 标签 / 说明文字 */
+  --fs-m:    15px;    /* 表格 · 表单控件下限（需求 §九：表格与控件不小于 15px，原先 14.5 低于自定下限） */
+  --fs-base: 15.5px;  /* 正文基准（≥15px） */
+  --fs-l:    17px;    /* 小节标题 / 强调 */
+  --fs-xl:   21px;    /* 页面标题 */
+  --fs-2xl:  27px;    /* 区块主标题 */
+  --fs-3xl:  34px;    /* 关键数字：总分 / 名次 / 统计值 */
+  --fs-num:  var(--fs-3xl);
+
+  --lh-tight: 1.35;
+  --lh:       1.72;   /* 正文行高放宽 */
+  --lh-loose: 1.9;
+
+  /* ---- 控件尺寸（随字号同步放大，避免「字大控件小」）---- */
+  --ctl-h:    42px;
+  --ctl-h-sm: 34px;
+  --ctl-h-lg: 48px;
+  --row-pad:  13px 14px;
+
+  /* ---- 焦点环 ---- */
+  --ring: 0 0 0 3px rgba(0, 65, 130, .22);
+  --ring-ok: 0 0 0 3px rgba(15, 122, 90, .22);
+  --ring-danger: 0 0 0 3px rgba(191, 43, 50, .22);
+
+  /* ---- 骨架尺寸 ---- */
+  --sidebar-w: 248px;
+  --sidebar-w-mini: 68px;   /* 收起后的图标窄栏宽度 */
+  --header-h: 66px;
+  --content-pad: var(--sp-6);
+  --content-max: 1560px;
+
+  --font: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Segoe UI", system-ui, sans-serif;
+  --mono: "Consolas", "Courier New", ui-monospace, monospace;
+
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --dur: .16s;
+}
+
+/* ===================================================================== */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--fs-base);
+  color: var(--ink-900);
+  line-height: var(--lh);
+  background: var(--bg-page);
+  background-image: linear-gradient(180deg, #f7fafd 0%, #eef3f9 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 { margin: 0; font-weight: 700; color: var(--ink-900); line-height: var(--lh-tight); letter-spacing: .2px; }
+h1 { font-size: var(--fs-2xl); }
+h2 { font-size: var(--fs-xl); }
+h3 { font-size: var(--fs-l); }
+h4 { font-size: var(--fs-base); }
+p  { margin: 0 0 var(--sp-3); line-height: var(--lh); }
+ul, ol { line-height: var(--lh); }
+
+a { color: var(--brand-600); text-decoration: none; transition: color var(--dur) var(--ease); }
+a:hover { color: var(--brand-500); }
+
+small, .sub { font-size: var(--fs-s); color: var(--ink-500); font-weight: 400; line-height: 1.6; }
+.muted { color: var(--ink-400); }
+.mono  { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+.right  { text-align: right; }
+.center { text-align: center; }
+.hidden, [hidden] { display: none !important; }
+
+::selection { background: var(--brand-200); color: var(--brand-900); }
+
+/* 细滚动条，与主题同色 */
+* { scrollbar-width: thin; scrollbar-color: var(--brand-200) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--brand-200); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--brand-300); background-clip: content-box; }
+
+/* 统一焦点可见性（键盘可达性） */
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-s); }
+.btn:focus-visible { box-shadow: var(--ring); }
+.btn.primary:focus-visible { box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 0 6px var(--brand-600); }
+
+/* ===================================================================== */
+/* 启动遮罩：深蓝对角渐变 + 极淡网格光晕（纯 CSS）                       */
+/* ===================================================================== */
+.boot {
+  position: fixed; inset: 0; display: grid; place-content: center; gap: var(--sp-4);
+  background: var(--grad-hero); color: #fff; z-index: 90; text-align: center; padding: var(--sp-6);
+}
+.boot::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(620px 380px at 22% 18%, rgba(106,165,219,.22), transparent 70%),
+    radial-gradient(700px 460px at 82% 86%, rgba(11,90,168,.26), transparent 72%);
+}
+.boot > * { position: relative; }
+.boot-logo { font-size: var(--fs-2xl); font-weight: 700; letter-spacing: 3px; line-height: 1.5; }
+.boot-sub { font-size: var(--fs-l); opacity: .72; letter-spacing: 1px; }
+.boot-spin {
+  width: 34px; height: 34px; margin: var(--sp-2) auto 0; border-radius: 50%;
+  border: 3px solid rgba(255,255,255,.24); border-top-color: #fff;
+  animation: boot-spin .85s linear infinite;
+}
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

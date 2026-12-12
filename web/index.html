@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通用评审系统</title>
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/components.css">
+<!-- 入口 app.js 静态依赖的六个模块：先并行取回，免得浏览器要等 app.js 下载解析完，
+     才发现还要再去要 ui.js / domain.js ……（每个模块一次往返，弱网下就是成串的等待）。
+     零构建不变：文件名照旧，仍是每次回源校验，改完刷新即生效。 -->
+<link rel="modulepreload" href="/js/api.js">
+<link rel="modulepreload" href="/js/ui.js">
+<link rel="modulepreload" href="/js/pwd.js">
+<link rel="modulepreload" href="/js/domain.js">
+<link rel="modulepreload" href="/js/route.js">
+<link rel="modulepreload" href="/js/app-version.js">
+</head>
+<body>
+<div id="boot" class="boot">
+  <div class="boot-logo">通用评审系统</div>
+  <div class="boot-sub">正在加载…</div>
+  <div class="boot-spin" aria-hidden="true"></div>
+</div>
+<div id="app" hidden></div>
+<div id="toast-host" class="toast-host"></div>
+<div id="modal-host"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

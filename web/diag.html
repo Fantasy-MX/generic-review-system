@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>材料预览自检</title>
+<style>
+  body { font: 14px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; padding: 20px; background: #f5f7fa; color: #1f2937; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  .sub { color: #6b7280; margin-bottom: 16px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+  .card h2 { font-size: 14px; margin: 0 0 8px; color: #111827; }
+  .kv { display: grid; grid-template-columns: 210px 1fr; gap: 2px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .kv b { color: #374151; font-weight: 600; }
+  .ok { color: #15803d; } .bad { color: #b91c1c; } .warn { color: #b45309; }
+  .val { word-break: break-all; }
+  #out { white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: #0f172a; color: #d7e3f4; padding: 14px; border-radius: 10px; }
+  button { margin-top: 10px; padding: 6px 14px; border-radius: 8px; border: 1px solid #2563eb; background: #2563eb; color: #fff; cursor: pointer; }
+  iframe { width: 300px; height: 200px; border: 1px solid #d1d5db; background: #fff; }
+</style>
+</head>
+<body>
+<h1>材料预览自检</h1>
+<div class="sub">这个页面只做本机浏览器能力与网络的探测，不显示材料内容，也不提供任何导航入口；所有接口调用都受当前登录身份约束（专家只能看到自己的任务）。排障完成后可由管理员下线。把下面的结果截图或复制发回即可。</div>
+<div class="card"><h2>1. 浏览器</h2><div class="kv" id="env"></div></div>
+<div class="card"><h2>1b. 第二层指纹（判断是否国产壳内核）</h2><div class="kv" id="env2"></div></div>
+<div class="card"><h2>1c. 本机将使用哪条渲染路线（系统判据复刻，可据此自查是否被误判）</h2><div class="kv" id="verdict"></div></div>
+<div class="card"><h2>2. 登录与材料</h2><div class="kv" id="auth"></div></div>
+<div class="card"><h2>3. 网络取数</h2><div class="kv" id="net"></div></div>
+<div class="card"><h2>4. 内置 PDF 渲染</h2><div class="kv" id="pdf"></div>
+  <div style="margin-top:10px"><iframe id="probe" title="pdf probe"></iframe></div>
+  <div class="sub" style="margin:6px 0 0">上面这个框：应显示一张带 "1" 的白纸。若一直空白，说明浏览器没有可用的 PDF 组件。</div>
+</div>
+<button id="copy">复制全部结果</button>
+<div id="out" style="margin-top:14px"></div>
+<script src="/js/diag.js"></script>
+</body>
+</html>

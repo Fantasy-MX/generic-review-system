@@ -1,0 +1,384 @@
+/* =====================================================================
+   骨架布局：侧栏 / 顶栏 / 内容区 / 登录页 / 响应式断点
+   断点约定
+     ≥1441px  宽屏      —— 放宽内容区与留白
+     1201–1440 常规     —— 默认取值
+     ≤1200px  双栏工作台堆叠、栅格降列
+     ≤900px   侧栏收为顶部横向导航（平板 / 小屏笔电）
+     ≤560px   手机：单列、控件加高、弹层近全宽
+   ===================================================================== */
+
+/* ---------------- 外壳 ---------------- */
+.shell { display: flex; min-height: 100vh; align-items: stretch; }
+
+/* ---------------- 侧栏：深蓝纵向渐变 + 细右侧描边 ---------------- */
+.sidebar {
+  width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+  background: var(--grad-sidebar); color: #d7e7f7;
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh;
+  border-right: 1px solid rgba(167, 203, 238, .18);
+  box-shadow: 2px 0 0 rgba(0, 18, 31, .04), 10px 0 30px rgba(0, 26, 50, .10);
+  z-index: 30;
+}
+.sidebar::before {           /* 顶部光晕，营造科技感但克制 */
+  content: ''; position: absolute; pointer-events: none;
+  inset: 0 0 auto; height: 210px;
+  background: radial-gradient(160px 120px at 26% 0%, rgba(106,165,219,.30), transparent 76%);
+}
+.sidebar > * { position: relative; }
+
+.sidebar-brand {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  border-bottom: 1px solid rgba(255,255,255,.11);
+}
+.sidebar-brand b {
+  display: block; color: #fff; font-size: 15px; font-weight: 700;
+  letter-spacing: .2px; line-height: 1.42; white-space: nowrap;
+}
+.sidebar-brand span { font-size: var(--fs-s); color: #93b9dd; letter-spacing: 1.4px; }
+/* 校徽：侧栏用方形白徽，登录页用带校名横版，均取小尺寸低调呈现 */
+.brand-mark {
+  flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain;
+  opacity: .92; filter: drop-shadow(0 3px 8px rgba(0, 18, 31, .35));
+}
+.login-brand {
+  display: block; align-self: flex-start; height: 50px; width: auto; max-width: 60%;
+  object-fit: contain; opacity: .88; margin-bottom: var(--sp-2);
+}
+
+.nav { padding: var(--sp-3) 0 var(--sp-4); overflow-y: auto; flex: 1; }
+.nav-group {
+  padding: var(--sp-4) var(--sp-4) var(--sp-2);
+  font-size: var(--fs-xs); color: #86b0d8; letter-spacing: 2.2px; font-weight: 600;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  margin: 2px var(--sp-3); padding: 10px var(--sp-3) 10px 13px;
+  color: #d7e7f7; font-size: var(--fs-m); font-weight: 500; line-height: 1.5;
+  cursor: pointer; border-radius: var(--radius-s);
+  border-left: 3px solid transparent;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.nav-item:hover { background: rgba(255,255,255,.09); text-decoration: none; color: #fff; }
+.nav-item:active { transform: translateX(1px); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(255,255,255,.17), rgba(255,255,255,.06));
+  border-left-color: #6aa5db; color: #fff; font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+}
+.nav-item.active .ico { color: #a7cbee; opacity: 1; }
+.nav-item .ico { width: 19px; text-align: center; opacity: .82; font-size: var(--fs-l); flex: 0 0 19px; }
+.nav-item .dot {
+  margin-left: auto; min-width: 21px; height: 21px; padding: 0 6px;
+  background: linear-gradient(180deg, #d9484f, #bf2b32); color: #fff;
+  border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 700;
+  line-height: 21px; text-align: center; box-shadow: 0 2px 6px rgba(191,43,50,.45);
+}
+/* ---------- 侧栏展开 / 收起 ---------- */
+/* 开关独占一行：品牌行只放校徽与系统名，避免标题一行显示完时把按钮挤出侧栏被裁切 */
+.sidebar-fold { padding: 0 var(--sp-4) var(--sp-3); }
+.nav-toggle {
+  width: 100%; min-height: 34px; padding: 0 10px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.3); border-radius: var(--radius-s);
+  background: rgba(255,255,255,.09); color: #e6f1fb;
+  font-size: var(--fs-m); font-weight: 600; line-height: 1.2; font-family: inherit;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.nav-toggle:hover { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.5); }
+.nav-toggle:active { transform: translateY(1px); }
+.nav-toggle:focus-visible { outline: 2px solid #8fc0ee; outline-offset: 2px; }
+.nav-toggle .chev { font-size: var(--fs-l); font-weight: 700; letter-spacing: -2px; }
+
+.sidebar { transition: width .18s var(--ease), flex-basis .18s var(--ease); }
+.sidebar--mini { width: var(--sidebar-w-mini); flex: 0 0 var(--sidebar-w-mini); }
+.sidebar--mini .sidebar-brand { flex-direction: column; gap: 0; padding: var(--sp-4) 0 var(--sp-2); }
+.sidebar--mini .brand-text { display: none; }
+.sidebar--mini .sidebar-fold { padding: 0 var(--sp-2) var(--sp-2); }
+.sidebar--mini .nav-toggle { min-height: 36px; padding: 0; }
+.sidebar--mini .nav-group { font-size: 0; letter-spacing: 0; padding: var(--sp-3) var(--sp-3) var(--sp-2); }
+.sidebar--mini .nav-group::after { content: ''; display: block; height: 1px; background: rgba(255,255,255,.14); }
+.sidebar--mini .nav-item {
+  justify-content: center; gap: 0; margin: 3px var(--sp-2); padding: 11px 0;
+  position: relative; border-left-width: 0; box-shadow: inset 0 0 0 1px transparent;
+}
+.sidebar--mini .nav-item.active { box-shadow: inset 0 0 0 1px rgba(158,199,236,.55); }
+.sidebar--mini .nav-item .nav-label { display: none; }
+.sidebar--mini .nav-item .dot {
+  position: absolute; top: 4px; right: 6px; margin-left: 0;
+  min-width: 17px; height: 17px; line-height: 17px; font-size: 11px; padding: 0 4px;
+}
+
+.sidebar-foot {
+  padding: var(--sp-3) var(--sp-4); border-top: 1px solid rgba(255,255,255,.11);
+  font-size: var(--fs-s); color: #8fb5d9;
+}
+
+/* ---------------- 主区 ---------------- */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.header {
+  height: var(--header-h); min-height: var(--header-h);
+  background: var(--grad-header); border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: 0 var(--sp-6); position: sticky; top: 0; z-index: 20;
+  box-shadow: 0 1px 0 rgba(0,31,56,.02), 0 6px 20px rgba(0,41,80,.05);
+}
+.header::after {         /* 页头顶部一条渐变强调线 */
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: var(--grad-accent); opacity: .85;
+}
+.header > * { position: relative; }
+.header .page-title {
+  font-size: var(--fs-xl); font-weight: 700; color: var(--ink-900);
+  letter-spacing: .3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  max-width: 46vw;
+}
+.header .spacer { flex: 1; min-width: var(--sp-2); }
+.hdr-desktop { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; }
+.hdr-mobile { display: none; align-items: center; gap: var(--sp-2); min-width: 0; }
+.hdr-menu { position: relative; }
+.hdr-menu summary { list-style: none; cursor: pointer; min-height: 34px; padding: 5px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: #fff; }
+.hdr-menu summary::-webkit-details-marker { display: none; }
+.hdr-menu summary:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+.hdr-menu-pop { position: absolute; right: 0; top: calc(100% + 8px); width: min(280px, calc(100vw - 24px)); padding: 12px; display: grid; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-s); box-shadow: var(--shadow-l); }
+.hdr-menu-pop .who { display: flex; }
+.hdr-menu-pop select { width: 100%; max-width: none; }
+.hdr-menu-pop .row { flex-wrap: wrap; }
+.header select { max-width: 260px; height: var(--ctl-h-sm); font-size: var(--fs-m); }
+/* 届次切换是全局高频入口：独立视觉容器 + 明确标签，不再藏在账号菜单里。 */
+.batch-switcher {
+  display: flex; align-items: center; gap: 10px; min-width: 292px; max-width: 380px;
+  padding: 6px 12px 6px 8px; border: 1px solid var(--line-brand); border-radius: var(--radius);
+  background: linear-gradient(180deg, #fff, var(--brand-50)); box-shadow: var(--shadow-s);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.batch-switcher:hover { border-color: var(--brand-300); box-shadow: var(--shadow); }
+.batch-switcher:focus-within { border-color: var(--brand-600); box-shadow: var(--ring); }
+.batch-switcher-icon { width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center; border-radius: 9px; background: var(--brand-100); color: var(--brand-700); }
+.batch-switcher-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.batch-switcher-label { font-size: 11px; line-height: 1.3; color: var(--ink-500); font-weight: 600; letter-spacing: .6px; }
+.batch-switcher select { width: 100%; max-width: none; height: 25px; min-height: 25px; padding: 0 18px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: var(--fs-m); font-weight: 700; color: var(--brand-800); text-overflow: ellipsis; }
+.batch-switcher select:hover, .batch-switcher select:focus { border: 0; background: transparent; box-shadow: none; }
+.nav-item .ico svg { display: block; width: 19px; height: 19px; }
+@media (max-width: 1300px) { .batch-switcher { min-width: 230px; max-width: 300px; } }
+/* 新增：顶栏分组控件与分隔线 */
+.hdr-ctl { display: flex; align-items: center; gap: var(--sp-2); }
+.hdr-sep { width: 1px; height: 26px; background: var(--line-strong); flex: 0 0 1px; }
+/* 顶栏原先在 900~1120px 之间"收不动"：届次名那枚标签既不许换行也不许缩，
+   于是「修改密码 / 退出」被顶出视口，要横向滚动才点得到；页面标题反而先被压成 0 宽。
+   统一给顶栏子项 min-width:0，让长标签自己省略号，姓名/单位那两块先让位。 */
+.header > * { min-width: 0; }
+/* 顶栏的账号操作（修改密码 / 退出）必须保持一行：1024 附近曾被压成两行，
+   两枚按钮叠出 80px 高、上沿跑到可视区外（实测 y=-7），看着像被裁掉一半。 */
+/* 只约束顶栏右侧那一排账号操作（不许叠成两行）；
+   账号弹层里的 .row 仍要能折行，故不能写成 .header .row（同权重且源序在后，会盖掉弹层规则）。 */
+.header > .hdr-desktop .row { flex-wrap: nowrap; }
+.header .row .btn { flex: 0 0 auto; }
+.header .page-title { min-width: 92px; }
+.header .tag { flex: 0 1 auto; max-width: min(34vw, 330px); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+@media (max-width: 1180px) {
+  .header { gap: var(--sp-3); }
+  /* 必须比下面那条基础规则更具体：同为 0-2-0 时"后写的基础规则"会赢，
+     原先写在这里的 .userchip .who{display:none} 被后面的 display:flex 直接盖掉，
+     901~1180px 这一段姓名/单位照样占位，账号按钮被顶出视口。 */
+  .hdr-desktop .userchip .who { display: none; }
+  /* 账号操作固定一行后，届次切换器必须能继续让位：card 里它是唯一可伸缩的块，
+     否则 900 附近会把「退出」顶出视口（实测右侧多出 18px）。 */
+  .hdr-desktop .batch-switcher { flex: 0 1 240px; min-width: 132px; max-width: 240px; }
+}
+
+.userchip { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-m); color: var(--ink-700); white-space: nowrap; }
+.userchip .avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex: 0 0 38px;
+  background: linear-gradient(150deg, var(--brand-500), var(--brand-700));
+  color: #fff; display: grid; place-content: center;
+  font-weight: 700; font-size: var(--fs-l);
+  box-shadow: 0 3px 9px rgba(0,65,130,.30), inset 0 1px 0 rgba(255,255,255,.32);
+}
+/* 头像兼作站内提醒入口：右上角小角标显示未读条数，不占页面正文 */
+.userchip .avatar--bell { position: relative; border: 0; padding: 0; font: inherit; cursor: pointer;
+  transition: filter var(--dur) var(--ease); }
+.userchip .avatar--bell:hover { filter: brightness(1.1); }
+.userchip .bell-dot {
+  position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 999px; border: 2px solid #fff; background: var(--danger); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 15px; letter-spacing: 0;
+  box-shadow: 0 1px 5px rgba(0,20,40,.32);
+}
+.userchip .who { display: flex; flex-direction: column; gap: 1px; overflow: hidden; max-width: 240px; }.userchip .who > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+
+.content {
+  padding: var(--content-pad); flex: 1; width: 100%;
+  max-width: var(--content-max); margin: 0 auto;
+}
+.content.narrow { max-width: 1120px; }
+
+/* ---------------- 登录页 ---------------- */
+.login-wrap {
+  position: relative; min-height: 100vh; overflow: hidden;
+  display: grid; grid-template-columns: 1.08fr .92fr;
+  background: var(--grad-hero);
+}
+.login-wrap::before {      /* 极淡网格 + 双光晕，纯 CSS */
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(760px 480px at 14% 12%, rgba(106,165,219,.24), transparent 70%),
+    radial-gradient(820px 520px at 88% 92%, rgba(11,90,168,.30), transparent 72%),
+    repeating-linear-gradient(0deg,  rgba(255,255,255,.05) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 44px);
+}
+.login-wrap > * { position: relative; z-index: 1; }
+
+.login-hero { color: #fff; padding: 9vh 5.5vw; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-5); }
+.login-hero h1 { color: #fff; font-size: 40px; letter-spacing: 4px; line-height: 1.4; text-shadow: 0 2px 18px rgba(0,18,31,.4); }
+.login-hero .lead { font-size: var(--fs-xl); color: #c3ddf5; line-height: 1.7; font-weight: 500; letter-spacing: 1px; }
+.login-hero::after {
+  content: ''; width: 96px; height: 4px; border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #6aa5db, rgba(106,165,219,0));
+}
+.login-hero ul { margin: 0; padding-left: 24px; color: #b7d3ee; font-size: var(--fs-l); line-height: var(--lh-loose); }
+.login-hero ul li::marker { color: var(--brand-300); }
+/* 新增：英雄区底部要点徽标 */
+.login-badges { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-1); }
+.login-badge {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: var(--radius-pill);
+  background: rgba(255,255,255,.10); border: 1px solid rgba(167,203,238,.30);
+  color: #dcecfb; font-size: var(--fs-m); font-weight: 500;
+  backdrop-filter: blur(2px);
+}
+.login-badge i { width: 7px; height: 7px; border-radius: 50%; background: #6aa5db; box-shadow: 0 0 0 3px rgba(106,165,219,.24); }
+
+.login-card-wrap { display: grid; place-content: center; padding: var(--sp-7) var(--sp-6); }
+.login-card {
+  width: 434px; max-width: 100%; background: #fff;
+  border-radius: var(--radius-xl); border: 1px solid rgba(255,255,255,.7);
+  box-shadow: var(--shadow-l); padding: var(--sp-7);
+  position: relative; overflow: hidden;
+}
+.login-card::before {      /* 卡片顶部渐变强调线 */
+  content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--grad-accent);
+}
+.login-card h2 { margin-bottom: var(--sp-2); font-size: var(--fs-2xl); letter-spacing: 1px; }
+.login-card .tip { color: var(--ink-500); font-size: var(--fs-m); margin-bottom: var(--sp-6); line-height: 1.7; }
+.login-card .field > label { font-size: var(--fs-m); }
+.login-foot { margin-top: var(--sp-5); font-size: var(--fs-s); color: var(--ink-400); text-align: center; line-height: 1.8; }
+
+/* 登录验证码：输入框与图同一行，点图换一张。
+   不写"请点击刷新"这类说明文字——光标与悬浮提示足够，卡片要保持干净。 */
+.cap-row { display: flex; gap: var(--sp-3); align-items: center; }
+.cap-row input { flex: 1 1 auto; min-width: 0; letter-spacing: 3px; text-transform: uppercase; }
+.cap-img {
+  flex: 0 0 auto; width: 132px; height: 41px; display: block;
+  border: 1px solid var(--line); border-radius: var(--radius-s); background: #f2f5fa;
+  cursor: pointer; transition: box-shadow .16s ease, transform .12s ease;
+}
+.cap-img:hover { box-shadow: 0 0 0 3px rgba(0, 65, 130, .12); }
+.cap-img:active { transform: translateY(1px); }
+/* 取图失败时不留浏览器的破图图标：用斜纹占位撑住位置，点它即重试 */
+.cap-img.failed { background: repeating-linear-gradient(135deg, #eef2f7, #eef2f7 6px, #e6ecf4 6px, #e6ecf4 12px); }
+
+/* ---------------- 分步配置列表 ---------------- */
+.config-list { display: grid; gap: 10px; margin: 8px 0 14px; }
+.config-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) auto; gap: 10px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--muted-bg); }
+.config-row .field { min-width: 0; margin: 0; }
+.config-row .field:has(textarea) { grid-column: span 2; }
+.config-row > .btn { margin-top: 24px; }
+@media (max-width: 560px) {
+  .config-row { grid-template-columns: 1fr; }
+  .config-row .field:has(textarea) { grid-column: auto; }
+  .config-row > .btn { margin-top: 0; }
+}
+
+/* ---------------- 断点 ---------------- */
+/* 宽屏 ≥1441：留白与标题再放大一档 */
+@media (min-width: 1441px) {
+  :root { --sidebar-w: 262px; --content-pad: 34px; --fs-xl: 22px; }
+  .content { padding: var(--sp-7) 40px; }
+  .header { padding: 0 var(--sp-7); }
+}
+
+/* 常规窄端（1200–1440 之间仅压缩留白） */
+@media (max-width: 1300px) {
+  .header .page-title { max-width: 38vw; }
+  .login-hero h1 { font-size: 34px; }
+}
+
+/* 隐藏登录页英雄区 */
+@media (max-width: 1120px) {
+  .login-wrap { grid-template-columns: 1fr; }
+  .login-hero { display: none; }
+  .login-card-wrap { padding: var(--sp-6) var(--sp-4); }
+}
+
+/* 窄屏 ≤900：侧栏收为顶部横向导航 */
+@media (max-width: 900px) {
+  :root { --header-h: 58px; --content-pad: 14px; }
+  .shell { flex-direction: column; }
+  .sidebar {
+    width: auto; flex: none; height: auto; position: static;
+    border-right: 0; border-bottom: 1px solid rgba(167,203,238,.24);
+    box-shadow: 0 6px 18px rgba(0,26,50,.16);
+  }
+  .sidebar::before { display: none; }
+  .sidebar-brand { padding: 10px var(--sp-4); border-bottom: 1px solid rgba(255,255,255,.09); gap: 10px; }
+  .sidebar-brand b { font-size: var(--fs-m); }
+  .sidebar-brand span { display: none; }
+  .brand-badge { flex-basis: 30px; width: 30px; height: 30px; font-size: var(--fs-m); }
+  .nav {
+    display: flex; align-items: stretch; gap: 6px; flex-wrap: nowrap;
+    overflow-x: auto; padding: 8px var(--sp-3); -webkit-overflow-scrolling: touch;
+  }
+  .nav::-webkit-scrollbar { height: 0; }
+  .nav-group { display: none; }
+  .nav-item {
+    flex: 0 0 auto; margin: 0; padding: 8px 14px; white-space: nowrap;
+    border-left: 0; border-bottom: 3px solid transparent; border-radius: var(--radius-s) var(--radius-s) 0 0;
+    font-size: var(--fs-m);
+  }
+  .nav-item.active { border-left-color: transparent; border-bottom-color: #6aa5db; background: rgba(255,255,255,.15); }
+  .nav-item .ico { display: none; }
+  /* 窄屏已是顶部横向导航：折叠开关与图标窄栏的一切规则一律失效，标签照常显示 */
+  .sidebar-fold, .nav-toggle { display: none; }
+  .sidebar--mini { width: auto; flex: none; }
+  .sidebar--mini .sidebar-brand { flex-direction: row; padding: 10px var(--sp-4); }
+  .sidebar--mini .brand-text { display: block; }
+  .sidebar--mini .nav-item { justify-content: flex-start; gap: 8px; margin: 0; padding: 8px 14px; position: static; box-shadow: none; }
+  .sidebar--mini .nav-item .nav-label { display: inline; }
+  .sidebar--mini .nav-item .dot { position: static; margin-left: 8px; min-width: 21px; height: 21px; line-height: 21px; font-size: var(--fs-xs); }
+  .sidebar-foot { display: none; }
+  .header { padding: 0 var(--sp-4); gap: var(--sp-3); }
+  .header .page-title { font-size: var(--fs-l); max-width: 40vw; }
+  /* 顶栏空间最紧的一档：装饰分隔线与多余间距先让位，保证账号按钮整行可点、不被顶出视口 */
+  .hdr-sep { display: none; }
+  .hdr-desktop { gap: 10px; }
+  .hdr-desktop .batch-switcher { flex: 0 1 200px; min-width: 120px; max-width: 200px; }
+  .hdr-desktop .userchip .who { display: none; }
+  .userchip .avatar { width: 32px; height: 32px; flex-basis: 32px; font-size: var(--fs-m); }
+  .content { padding: var(--sp-3); }
+}
+
+/* 手机 ≤560 */
+@media (max-width: 560px) {
+  :root { --ctl-h: 46px; }
+  .header { padding: 0 var(--sp-3); gap: var(--sp-2); }
+  .header .page-title { max-width: none; flex: 1; font-size: var(--fs-m); min-width: 0; }
+  .hdr-desktop { display: none; }
+  .hdr-mobile { display: flex; }
+  .hdr-mobile .userchip, .hdr-mobile .who { display: none; }
+  .login-card { padding: var(--sp-5) var(--sp-4); border-radius: var(--radius-l); }
+  .login-card h2 { font-size: var(--fs-xl); }
+  .cap-img:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
+}
+
+/* 打印：仅正文，去侧栏与顶栏（可选） */
+@media print {
+  .sidebar, .header, .mask, .toast-host { display: none !important; }
+  .shell { display: block; }
+  .content { padding: 0; max-width: none; }
+  body { background: #fff; font-size: 12pt; }
+  .card, .pane, .stat { box-shadow: none !important; break-inside: avoid; }
+}

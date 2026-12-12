@@ -1,0 +1,16 @@
+# 统一换行，避免 Windows/Linux 互改整份文件
+* text=auto eol=lf
+
+# 二进制：不要做文本转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.xlsx binary
+*.docx binary
+*.pdf binary
+*.wasm binary
+
+# 第三方分发：保持原样
+web/vendor/** -text

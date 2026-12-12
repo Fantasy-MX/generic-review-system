@@ -1,0 +1,55 @@
+# ---- 依赖 ----
+node_modules/
+.npm/
+.pnpm-store/
+
+# ---- 运行时数据（绝不入库）----
+data/
+storage/
+backups/
+logs/
+output/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- 环境变量与本地凭据 ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+!web/vendor/pdfjs/LICENSE
+
+# ---- 日志与临时产物 ----
+*.log
+*.log.*
+tmp/
+.tmp/
+.cache/
+coverage/
+scripts/_selftest-*
+scripts/.tmp-*
+
+# ---- 浏览器快照 / 抓包（可能含真实界面与账号信息）----
+.playwright-cli/
+after-login.yaml
+panel.yaml
+*.har
+
+# ---- 压缩包解压工作区 / 回归影子副本 ----
+storage/.archive-tmp/
+.archive-tmp/
+.fixture/
+
+# ---- 编辑器与系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 本机助手工作记忆（可能含部署细节）----
+.workbuddy/

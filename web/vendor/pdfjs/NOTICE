@@ -1,0 +1,7 @@
+PDF.js
+======
+本目录下的 pdf.min.js 与 pdf.worker.min.js 来自 PDF.js 运行时分发，
+Copyright 2013 Mozilla Foundation，以 Apache License 2.0 授权（全文见同目录 LICENSE）。
+
+版本与更新方式：由项目维护者按需从 PDF.js 官方分发同步，文件名与目录结构调整后需要同步修改
+web/preview.js 里的 worker 路径引用。
